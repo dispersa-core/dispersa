@@ -6,20 +6,20 @@ import { isOutputTree } from '@outputs'
 import { AndroidRenderer } from '@outputs/android'
 import type { AndroidRendererOptions } from '@outputs/android'
 import type { OutputConfig, RenderContext } from '@outputs/types'
-import type { ResolvedToken, ResolvedTokens } from '@shared/token-types'
+import type { ResolvedToken, ResolvedTokens, TokenType, TokenValue } from '@shared/token-types'
 
 const makeToken = (
   name: string,
-  value: unknown,
-  type?: string,
+  value: TokenValue,
+  type?: TokenType,
   description?: string,
 ): ResolvedToken => ({
-  $value: value as ResolvedToken['$value'],
-  $type: type as ResolvedToken['$type'],
+  $value: value,
+  $type: type,
   $description: description,
   path: name.split('.'),
   name,
-  originalValue: value as string,
+  originalValue: value,
 })
 
 const mockResolver: ResolverDocument = {
@@ -60,7 +60,9 @@ const getContent = async (
 ): Promise<string> => {
   const context = buildContext(tokens, options, renderer)
   const result = await renderer.format(context, context.output.options as AndroidRendererOptions)
-  if (!isOutputTree(result)) return ''
+  if (!isOutputTree(result)) {
+    return ''
+  }
   return Object.values(result.files)[0] ?? ''
 }
 

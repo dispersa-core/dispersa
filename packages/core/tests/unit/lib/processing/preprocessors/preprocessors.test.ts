@@ -7,20 +7,24 @@ describe('Preprocessor Integration Tests', () => {
     it('should apply multiple preprocessors in sequence', async () => {
       const preprocessor1: Preprocessor = {
         name: 'add-field-1',
-        preprocess: (rawTokens) =>
-          ({
-            ...rawTokens,
-            _step1: true,
-          }) as unknown as InternalTokenDocument,
+        preprocess: (rawTokens) => ({
+          ...rawTokens,
+          $extensions: {
+            ...rawTokens.$extensions,
+            step1: true,
+          },
+        }),
       }
 
       const preprocessor2: Preprocessor = {
         name: 'add-field-2',
-        preprocess: (rawTokens) =>
-          ({
-            ...rawTokens,
-            _step2: true,
-          }) as unknown as InternalTokenDocument,
+        preprocess: (rawTokens) => ({
+          ...rawTokens,
+          $extensions: {
+            ...rawTokens.$extensions,
+            step2: true,
+          },
+        }),
       }
 
       const rawTokens = {
@@ -36,8 +40,8 @@ describe('Preprocessor Integration Tests', () => {
       const result1 = await preprocessor1.preprocess(rawTokens)
       const result2 = await preprocessor2.preprocess(result1)
 
-      expect(result2).toHaveProperty('_step1', true)
-      expect(result2).toHaveProperty('_step2', true)
+      expect(result2.$extensions).toHaveProperty('step1', true)
+      expect(result2.$extensions).toHaveProperty('step2', true)
       expect(result2).toHaveProperty('color')
     })
 
@@ -74,9 +78,7 @@ describe('Preprocessor Integration Tests', () => {
 
       const processed = await normalizePreprocessor.preprocess(rawTokens)
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((processed as any).color.primary.$type).toBe('COLOR')
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((processed as any).color.primary.$value).toStrictEqual({
         colorSpace: 'SRGB',
         components: [0, 0.27, 0.55],
@@ -113,7 +115,6 @@ describe('Preprocessor Integration Tests', () => {
       }
 
       const processed = await customPreprocessor.preprocess(tokensWithArrays)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((processed as any).font.family.$value).toEqual(['Arial', 'sans-serif'])
     })
 
@@ -137,9 +138,7 @@ describe('Preprocessor Integration Tests', () => {
       const processed = await customPreprocessor.preprocess(
         tokensWithNulls as unknown as InternalTokenDocument,
       )
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((processed as any).color.primary).toBeNull()
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((processed as any).color.secondary).toBeUndefined()
     })
   })
@@ -148,11 +147,13 @@ describe('Preprocessor Integration Tests', () => {
     it('should not mutate original token object', async () => {
       const customPreprocessor: Preprocessor = {
         name: 'add-field',
-        preprocess: (rawTokens) =>
-          ({
-            ...rawTokens,
-            _added: true,
-          }) as unknown as InternalTokenDocument,
+        preprocess: (rawTokens) => ({
+          ...rawTokens,
+          $extensions: {
+            ...rawTokens.$extensions,
+            added: true,
+          },
+        }),
       }
 
       const originalTokens = {

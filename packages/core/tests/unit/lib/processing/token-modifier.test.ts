@@ -41,7 +41,7 @@ describe('Token Modifier', () => {
           $value: {
             ...(token.$value as object),
             _transformed: true,
-          } as ResolvedTokens[string]['$value'],
+          },
         }),
       }
 
@@ -59,7 +59,7 @@ describe('Token Modifier', () => {
           $value: {
             ...(token.$value as object),
             _prefix: true,
-          } as ResolvedTokens[string]['$value'],
+          },
         }),
       }
 
@@ -69,7 +69,7 @@ describe('Token Modifier', () => {
           $value: {
             ...(token.$value as object),
             _suffix: true,
-          } as ResolvedTokens[string]['$value'],
+          },
         }),
       }
 
@@ -87,7 +87,7 @@ describe('Token Modifier', () => {
           $value: {
             ...(token.$value as object),
             _colorTransformed: true,
-          } as ResolvedTokens[string]['$value'],
+          },
         }),
       }
 
@@ -304,7 +304,7 @@ describe('Token Modifier', () => {
           $value: {
             ...(token.$value as object),
             _marked: true,
-          } as ResolvedTokens[string]['$value'],
+          },
         }),
       }
 

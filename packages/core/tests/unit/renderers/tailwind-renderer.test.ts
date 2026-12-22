@@ -10,27 +10,33 @@ import type {
   RenderContext,
   SelectorFunction,
 } from '@outputs/types'
-import type { InternalResolvedToken, ResolvedToken, ResolvedTokens } from '@shared/token-types'
+import type {
+  InternalResolvedToken,
+  ResolvedToken,
+  ResolvedTokens,
+  TokenType,
+  TokenValue,
+} from '@shared/token-types'
 
-const makeToken = (name: string, value: unknown, type?: string): ResolvedToken => ({
-  $value: value as ResolvedToken['$value'],
-  $type: type as ResolvedToken['$type'],
+const makeToken = (name: string, value: TokenValue, type?: TokenType): ResolvedToken => ({
+  $value: value,
+  $type: type,
   path: name.split('.'),
   name,
-  originalValue: value as string,
+  originalValue: value,
 })
 
 const makeInternalToken = (
   name: string,
-  value: unknown,
-  type: string,
+  value: TokenValue,
+  type: TokenType,
   sourceModifier?: string,
 ): InternalResolvedToken => ({
-  $value: value as InternalResolvedToken['$value'],
-  $type: type as InternalResolvedToken['$type'],
+  $value: value,
+  $type: type,
   path: name.split('.'),
   name,
-  originalValue: value as string,
+  originalValue: value,
   ...(sourceModifier ? { _sourceModifier: sourceModifier } : {}),
 })
 
@@ -698,7 +704,9 @@ describe('Tailwind CSS v4 Renderer', () => {
 
     it('should support function-based selector for overrides', async () => {
       const selectorFn: SelectorFunction = (modifier, ctx, isBase) => {
-        if (isBase) return ':root'
+        if (isBase) {
+          return ':root'
+        }
         return `[data-${modifier}="${ctx}"]`
       }
 
@@ -904,7 +912,9 @@ describe('Tailwind CSS v4 Renderer', () => {
 
     it('should use selector from custom selector function', async () => {
       const selectorFn: SelectorFunction = (_modifier, ctx, isBase) => {
-        if (isBase) return ':root'
+        if (isBase) {
+          return ':root'
+        }
         return `.${ctx}-mode`
       }
 
