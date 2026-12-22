@@ -8,7 +8,6 @@ import { OutputProcessor } from '../../../src/engine/output-processor'
 import type { OutputConfig, RenderContext } from '@outputs/types'
 import type { ResolvedTokens } from '@shared/token-types'
 import { outputTree } from '@outputs'
-import type { RenderContext } from '@outputs/types'
 
 vi.mock('../../../src/adapters/filesystem/file-utils', () => ({
   writeOutputFile: vi.fn(),
@@ -50,7 +49,7 @@ describe('OutputProcessor', () => {
   const buildContext = (output: OutputConfig): RenderContext => ({
     permutations: [{ tokens: mockTokens, modifierInputs: {} }],
     output,
-    resolver: { sets: {}, resolutionOrder: [] },
+    resolver: { version: '2025.10', sets: {}, resolutionOrder: [] },
     meta: { dimensions: [], defaults: {}, basePermutation: {} },
     buildPath: '/test/build',
   })

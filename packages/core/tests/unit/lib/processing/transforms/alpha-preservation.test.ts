@@ -255,7 +255,7 @@ describe('Alpha Channel Preservation Tests (DTCG Format)', () => {
       const colorValue: ColorValueObject = {
         colorSpace: 'srgb',
         components: [1, 0, 0],
-        alpha: 'none',
+        alpha: 'none' as unknown as number,
       }
 
       const token: ResolvedToken = {

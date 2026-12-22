@@ -95,7 +95,7 @@ describe('Transform Integration Tests', () => {
         originalValue: { value: 1, unit: 'rem' },
       }
 
-      const result = transform.transform(token, { baseFontSize: 16 })
+      const result = transform.transform(token)
       expect(result.$value).toBe('16px')
     })
 
@@ -111,7 +111,7 @@ describe('Transform Integration Tests', () => {
         originalValue: { value: 16, unit: 'px' },
       }
 
-      const result = transform.transform(token, { baseFontSize: 16 })
+      const result = transform.transform(token)
       expect(result.$value).toBe('1rem')
     })
 
@@ -150,7 +150,7 @@ describe('Transform Integration Tests', () => {
         originalValue: redColorValue,
       }
 
-      const result = transform.transform(token, {}) as ResolvedToken & { name: string }
+      const result = transform.transform(token) as ResolvedToken & { name: string }
       expect(result.name).toBe('color-primary-red')
     })
 
@@ -166,7 +166,7 @@ describe('Transform Integration Tests', () => {
         originalValue: redColorValue,
       }
 
-      const result = transform.transform(token, {}) as ResolvedToken & { name: string }
+      const result = transform.transform(token) as ResolvedToken & { name: string }
       expect(result.name).toBe('colorPrimaryRed')
     })
 
@@ -182,7 +182,7 @@ describe('Transform Integration Tests', () => {
         originalValue: redColorValue,
       }
 
-      const result = transform.transform(token, {}) as ResolvedToken & { name: string }
+      const result = transform.transform(token) as ResolvedToken & { name: string }
       expect(result.name).toBe('ColorPrimaryRed')
     })
 
@@ -198,7 +198,7 @@ describe('Transform Integration Tests', () => {
         originalValue: redColorValue,
       }
 
-      const result = transform.transform(token, {}) as ResolvedToken & { name: string }
+      const result = transform.transform(token) as ResolvedToken & { name: string }
       expect(result.name).toBe('color_primary_red')
     })
 
@@ -214,7 +214,7 @@ describe('Transform Integration Tests', () => {
         originalValue: redColorValue,
       }
 
-      const result = transform.transform(token, {}) as ResolvedToken & { name: string }
+      const result = transform.transform(token) as ResolvedToken & { name: string }
       expect(result.name).toBe('COLOR_PRIMARY_RED')
     })
   })
@@ -288,14 +288,13 @@ describe('Transform Integration Tests', () => {
         originalValue: { value: 16, unit: 'px' },
       }
 
-      expect(colorTransform.matcher(colorToken)).toBe(true)
-      expect(colorTransform.matcher(dimensionToken)).toBe(false)
+      expect(colorTransform.matcher!(colorToken)).toBe(true)
+      expect(colorTransform.matcher!(dimensionToken)).toBe(false)
     })
 
     it('should match by path pattern', () => {
       // Custom transform that only applies to spacing tokens
       const spacingTransform: Transform = {
-        name: 'spacing/custom',
         matcher: (token) => token.path[0] === 'spacing',
         transform: (token) => ({ ...token, $value: `${token.$value} custom` }),
       }
@@ -316,8 +315,8 @@ describe('Transform Integration Tests', () => {
         originalValue: { value: 16, unit: 'px' },
       }
 
-      expect(spacingTransform.matcher(spacingToken)).toBe(true)
-      expect(spacingTransform.matcher(widthToken)).toBe(false)
+      expect(spacingTransform.matcher!(spacingToken)).toBe(true)
+      expect(spacingTransform.matcher!(widthToken)).toBe(false)
     })
   })
 
@@ -329,8 +328,7 @@ describe('Transform Integration Tests', () => {
 
     it('should register custom value transforms', () => {
       const customTransform: Transform = {
-        name: 'custom/uppercase',
-        matcher: (token) => token.$type === 'string',
+        matcher: (token) => token.$type === 'fontFamily',
         transform: (token) => ({ ...token, $value: (token.$value as string).toUpperCase() }),
       }
 
@@ -340,7 +338,6 @@ describe('Transform Integration Tests', () => {
 
     it('should register custom name transforms', () => {
       const customTransform: Transform = {
-        name: 'custom/reverse',
         matcher: () => true,
         transform: (token) => ({
           ...token,
@@ -359,13 +356,12 @@ describe('Transform Integration Tests', () => {
         originalValue: redColorValue,
       }
 
-      const result = transform.transform(token, {}) as ResolvedToken & { name: string }
+      const result = transform.transform(token) as ResolvedToken & { name: string }
       expect(result.name).toBe('red-primary-color')
     })
 
     it('should allow overriding built-in transforms', () => {
       const customHex: Transform = {
-        name: 'color:hex',
         matcher: (token) => token.$type === 'color',
         transform: (token) => ({
           ...token,
@@ -406,15 +402,15 @@ describe('Transform Integration Tests', () => {
 
       // First transform to hex
       const hexTransform = colorToHex()
-      const token = tokens['color.primary']
+      const token = tokens['color.primary']!
 
-      if (hexTransform.matcher(token)) {
+      if (hexTransform.matcher!(token)) {
         const hexValue = hexTransform.transform(token)
         expect(hexValue.$value).toBe('#ff0000')
 
         // Then apply name transform
         const nameTransform = nameKebabCase()
-        const nameResult = nameTransform.transform(token, {}) as ResolvedToken & { name: string }
+        const nameResult = nameTransform.transform(token) as ResolvedToken & { name: string }
         expect(nameResult.name).toBe('color-primary')
       }
     })

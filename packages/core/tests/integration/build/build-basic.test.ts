@@ -1,6 +1,6 @@
 import { rm } from 'node:fs/promises'
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { build, BuildConfig, css, json, resolveAllPermutations, resolveTokens } from '../../../src/index'
 import { getFixturePath } from '../../utils/test-helpers'

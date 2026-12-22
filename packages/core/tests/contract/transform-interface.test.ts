@@ -22,7 +22,9 @@ import {
   nameSnakeCase,
 } from '@processing/transforms'
 
-const srgb = (red: number, green: number, blue: number) => ({
+import type { ColorValueObject, ResolvedToken } from '@shared/token-types'
+
+const srgb = (red: number, green: number, blue: number): ColorValueObject => ({
   colorSpace: 'srgb',
   components: [red, green, blue],
 })
@@ -69,11 +71,11 @@ describe('Transform Interface Contract', () => {
           })
 
           it('matcher should accept a token parameter', () => {
-            const testToken = {
+            const testToken: ResolvedToken = {
               $value: { value: 16, unit: 'px' },
               $type: 'dimension',
               path: ['test'],
-
+              name: 'test',
               originalValue: { value: 16, unit: 'px' },
             }
 
@@ -82,11 +84,11 @@ describe('Transform Interface Contract', () => {
           })
 
           it('matcher should return a boolean', () => {
-            const testToken = {
+            const testToken: ResolvedToken = {
               $value: { value: 16, unit: 'px' },
               $type: 'dimension',
               path: ['test'],
-
+              name: 'test',
               originalValue: { value: 16, unit: 'px' },
             }
 
@@ -101,11 +103,11 @@ describe('Transform Interface Contract', () => {
       transforms.forEach(({ name, transform }) => {
         describe(name, () => {
           it('should accept a token parameter', () => {
-            const testToken = {
+            const testToken: ResolvedToken = {
               $value: srgb(1, 0, 0),
               $type: 'color',
               path: ['test'],
-
+              name: 'test',
               originalValue: srgb(1, 0, 0),
             }
 
@@ -114,11 +116,11 @@ describe('Transform Interface Contract', () => {
           })
 
           it('should return a token object', () => {
-            const testToken = {
+            const testToken: ResolvedToken = {
               $value: srgb(1, 0, 0),
               $type: 'color',
               path: ['test'],
-
+              name: 'test',
               originalValue: srgb(1, 0, 0),
             }
 
@@ -131,7 +133,7 @@ describe('Transform Interface Contract', () => {
           })
 
           it('should preserve token structure', () => {
-            const testToken = {
+            const testToken: ResolvedToken = {
               $value: 1,
               $type: 'number',
               path: ['a', 'b', 'c'],
@@ -165,7 +167,7 @@ describe('Transform Interface Contract', () => {
       colorTransforms.forEach(({ name, transform }) => {
         describe(name, () => {
           it('should match color tokens', () => {
-            const colorToken = {
+            const colorToken: ResolvedToken = {
               $value: { colorSpace: 'srgb', components: [1, 0, 0] },
               $type: 'color',
               path: ['color'],
@@ -173,11 +175,11 @@ describe('Transform Interface Contract', () => {
               originalValue: { colorSpace: 'srgb', components: [1, 0, 0] },
             }
 
-            expect(transform.matcher(colorToken)).toBe(true)
+            expect(transform.matcher!(colorToken)).toBe(true)
           })
 
           it('should not match non-color tokens', () => {
-            const dimensionToken = {
+            const dimensionToken: ResolvedToken = {
               $value: { value: 16, unit: 'px' },
               $type: 'dimension',
               path: ['spacing'],
@@ -185,11 +187,11 @@ describe('Transform Interface Contract', () => {
               originalValue: { value: 16, unit: 'px' },
             }
 
-            expect(transform.matcher(dimensionToken)).toBe(false)
+            expect(transform.matcher!(dimensionToken)).toBe(false)
           })
 
           it('should transform color values to strings', () => {
-            const colorToken = {
+            const colorToken: ResolvedToken = {
               $value: { colorSpace: 'srgb', components: [1, 0, 0] },
               $type: 'color',
               path: ['color'],
@@ -214,7 +216,7 @@ describe('Transform Interface Contract', () => {
       dimensionTransforms.forEach(({ name, transform }) => {
         describe(name, () => {
           it('should match dimension tokens', () => {
-            const dimensionToken = {
+            const dimensionToken: ResolvedToken = {
               $value: { value: 16, unit: 'px' },
               $type: 'dimension',
               path: ['spacing'],
@@ -222,11 +224,11 @@ describe('Transform Interface Contract', () => {
               originalValue: { value: 16, unit: 'px' },
             }
 
-            expect(transform.matcher(dimensionToken)).toBe(true)
+            expect(transform.matcher!(dimensionToken)).toBe(true)
           })
 
           it('should not match non-dimension tokens', () => {
-            const colorToken = {
+            const colorToken: ResolvedToken = {
               $value: srgb(1, 0, 0),
               $type: 'color',
               path: ['color'],
@@ -234,7 +236,7 @@ describe('Transform Interface Contract', () => {
               originalValue: srgb(1, 0, 0),
             }
 
-            expect(transform.matcher(colorToken)).toBe(false)
+            expect(transform.matcher!(colorToken)).toBe(false)
           })
         })
       })
@@ -257,7 +259,7 @@ describe('Transform Interface Contract', () => {
           })
 
           it('should transform the name property', () => {
-            const token = {
+            const token: ResolvedToken = {
               $value: 1,
               $type: 'number',
               path: ['test', 'token'],
@@ -271,11 +273,11 @@ describe('Transform Interface Contract', () => {
           })
 
           it('should not modify the value', () => {
-            const token = {
+            const token: ResolvedToken = {
               $value: 42,
               $type: 'number',
               path: ['test'],
-
+              name: 'test',
               originalValue: 42,
             }
 
@@ -290,7 +292,7 @@ describe('Transform Interface Contract', () => {
       transforms.forEach(({ name, transform }) => {
         describe(name, () => {
           it('should not mutate the original token', () => {
-            const originalToken = {
+            const originalToken: ResolvedToken = {
               $value: srgb(1, 0, 0),
               $type: 'color',
               path: ['test'],

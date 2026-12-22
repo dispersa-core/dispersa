@@ -74,7 +74,7 @@ describe('Array Aliasing in Composite Types', () => {
       }
 
       const resolved = aliasResolver.resolve(tokens)
-      const layeredShadow = resolved['layered.shadow'].$value as Array<Record<string, unknown>>
+      const layeredShadow = resolved['layered.shadow']!.$value as Array<Record<string, unknown>>
 
       expect(Array.isArray(layeredShadow)).toBe(true)
       expect(layeredShadow.length).toBe(2)
@@ -162,7 +162,7 @@ describe('Array Aliasing in Composite Types', () => {
       }
 
       const resolved = aliasResolver.resolve(tokens)
-      const combined = resolved['shadow.combined'].$value as Array<Record<string, unknown>>
+      const combined = resolved['shadow.combined']!.$value as Array<Record<string, unknown>>
 
       expect(Array.isArray(combined)).toBe(true)
       expect(combined.length).toBe(3)
@@ -219,7 +219,7 @@ describe('Array Aliasing in Composite Types', () => {
       }
 
       const resolved = aliasResolver.resolve(tokens)
-      const stack = resolved['font.stack'].$value
+      const stack = resolved['font.stack']!.$value
 
       expect(Array.isArray(stack)).toBe(true)
       expect(stack).toEqual(['Inter', 'system-ui', 'sans-serif'])
@@ -247,7 +247,7 @@ describe('Array Aliasing in Composite Types', () => {
       }
 
       const resolved = aliasResolver.resolve(tokens)
-      const stack = resolved['semantic.stack'].$value
+      const stack = resolved['semantic.stack']!.$value
 
       // The array reference should resolve to the array itself, not flatten
       expect(Array.isArray(stack)).toBe(true)
@@ -316,7 +316,7 @@ describe('Array Aliasing in Composite Types', () => {
       }
 
       const resolved = aliasResolver.resolve(tokens)
-      const variations = resolved['shadow.variations'].$value as Array<Record<string, unknown>>
+      const variations = resolved['shadow.variations']!.$value as Array<Record<string, unknown>>
 
       expect(Array.isArray(variations)).toBe(true)
       expect(variations.length).toBe(2)
@@ -425,7 +425,7 @@ describe('Array Aliasing in Composite Types', () => {
       }
 
       const resolved = aliasResolver.resolve(tokens)
-      const final = resolved['shadow.final'].$value as Array<Record<string, unknown>>
+      const final = resolved['shadow.final']!.$value as Array<Record<string, unknown>>
 
       expect(Array.isArray(final)).toBe(true)
       expect(final.length).toBe(2)
@@ -460,7 +460,7 @@ describe('Array Aliasing in Composite Types', () => {
       }
 
       const resolved = aliasResolver.resolve(tokens)
-      expect(resolved['shadow.empty'].$value).toEqual([])
+      expect(resolved['shadow.empty']!.$value).toEqual([])
     })
 
     it('should handle arrays with only explicit values (no references)', () => {
@@ -501,10 +501,10 @@ describe('Array Aliasing in Composite Types', () => {
       }
 
       const resolved = aliasResolver.resolve(tokens)
-      const explicit = resolved['shadow.explicit'].$value
+      const explicit = resolved['shadow.explicit']!.$value
 
       // Should remain unchanged
-      expect(explicit).toEqual(tokens['shadow.explicit'].$value)
+      expect(explicit).toEqual(tokens['shadow.explicit']!.$value)
     })
   })
 })

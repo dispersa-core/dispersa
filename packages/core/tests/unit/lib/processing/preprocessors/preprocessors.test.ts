@@ -1,23 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import type { Preprocessor } from '../../../../../src/processing/preprocessors/types'
+import type { InternalTokenDocument } from '@shared/token-types'
 
 describe('Preprocessor Integration Tests', () => {
   describe('Preprocessor Execution Order', () => {
     it('should apply multiple preprocessors in sequence', async () => {
       const preprocessor1: Preprocessor = {
         name: 'add-field-1',
-        preprocess: (rawTokens) => ({
-          ...rawTokens,
-          _step1: true,
-        }),
+        preprocess: (rawTokens) =>
+          ({
+            ...rawTokens,
+            _step1: true,
+          }) as unknown as InternalTokenDocument,
       }
 
       const preprocessor2: Preprocessor = {
         name: 'add-field-2',
-        preprocess: (rawTokens) => ({
-          ...rawTokens,
-          _step2: true,
-        }),
+        preprocess: (rawTokens) =>
+          ({
+            ...rawTokens,
+            _step2: true,
+          }) as unknown as InternalTokenDocument,
       }
 
       const rawTokens = {
@@ -56,7 +59,7 @@ describe('Preprocessor Integration Tests', () => {
             }
             return result
           }
-          return normalize(rawTokens)
+          return normalize(rawTokens) as InternalTokenDocument
         },
       }
 
@@ -131,7 +134,9 @@ describe('Preprocessor Integration Tests', () => {
         },
       }
 
-      const processed = await customPreprocessor.preprocess(tokensWithNulls)
+      const processed = await customPreprocessor.preprocess(
+        tokensWithNulls as unknown as InternalTokenDocument,
+      )
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((processed as any).color.primary).toBeNull()
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -143,10 +148,11 @@ describe('Preprocessor Integration Tests', () => {
     it('should not mutate original token object', async () => {
       const customPreprocessor: Preprocessor = {
         name: 'add-field',
-        preprocess: (rawTokens) => ({
-          ...rawTokens,
-          _added: true,
-        }),
+        preprocess: (rawTokens) =>
+          ({
+            ...rawTokens,
+            _added: true,
+          }) as unknown as InternalTokenDocument,
       }
 
       const originalTokens = {

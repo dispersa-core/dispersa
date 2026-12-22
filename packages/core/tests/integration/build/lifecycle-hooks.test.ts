@@ -145,7 +145,7 @@ describe('Lifecycle Hooks', () => {
       })
 
       expect(onBuildEnd).toHaveBeenCalledOnce()
-      const result = onBuildEnd.mock.calls[0][0]
+      const result = onBuildEnd.mock.calls[0]![0]
       expect(result.success).toBe(false)
       expect(result.errors).toBeDefined()
       expect(result.errors!.length).toBeGreaterThan(0)
@@ -170,7 +170,7 @@ describe('Lifecycle Hooks', () => {
       })
 
       expect(onBuildEnd).toHaveBeenCalledOnce()
-      const result = onBuildEnd.mock.calls[0][0]
+      const result = onBuildEnd.mock.calls[0]![0]
       expect(result.success).toBe(false)
       expect(result.outputs.length).toBeGreaterThan(0)
       expect(result.errors!.length).toBeGreaterThan(0)
@@ -241,7 +241,7 @@ describe('Lifecycle Hooks', () => {
       expect(onBuildEndJson).toHaveBeenCalledOnce()
       expect(onBuildEndCss).toHaveBeenCalledOnce()
 
-      const jsonResult = onBuildEndJson.mock.calls[0][0]
+      const jsonResult = onBuildEndJson.mock.calls[0]![0]
       expect(jsonResult.success).toBe(true)
       expect(jsonResult.outputs).toEqual(expect.any(Array))
       expect(jsonResult.outputs.length).toBeGreaterThan(0)
@@ -264,7 +264,7 @@ describe('Lifecycle Hooks', () => {
       })
 
       expect(onBuildEnd).toHaveBeenCalledOnce()
-      const result = onBuildEnd.mock.calls[0][0]
+      const result = onBuildEnd.mock.calls[0]![0]
       expect(result.success).toBe(false)
       expect(result.errors).toBeDefined()
       expect(result.errors.length).toBeGreaterThan(0)

@@ -14,8 +14,8 @@ const makeToken = (
   type?: string,
   description?: string,
 ): ResolvedToken => ({
-  $value: value,
-  $type: type,
+  $value: value as ResolvedToken['$value'],
+  $type: type as ResolvedToken['$type'],
   $description: description,
   path: name.split('.'),
   name,
@@ -23,6 +23,7 @@ const makeToken = (
 })
 
 const mockResolver: ResolverDocument = {
+  version: '2025.10',
   resolutionOrder: [],
 }
 

@@ -26,7 +26,7 @@ describe('Resolution Engine Integration', () => {
       const baseSet = resolver.sets?.base
       expect(baseSet?.sources).toBeDefined()
 
-      const firstSource = baseSet!.sources[0]
+      const firstSource = baseSet!.sources[0]!
       const resolved = await refResolver.resolve(firstSource)
 
       expect(resolved).toBeDefined()
@@ -53,7 +53,7 @@ describe('Resolution Engine Integration', () => {
       const resolver = await parser.parseFile(resolverPath)
 
       const baseSet = resolver.sets?.base
-      const colorSource = baseSet!.sources[0]
+      const colorSource = baseSet!.sources[0]!
       const colorTokens = await refResolver.resolve(colorSource, resolverPath)
 
       expect(colorTokens).toHaveProperty('color')
@@ -112,7 +112,7 @@ describe('Resolution Engine Integration', () => {
       const lightRaw = await engine.resolve({ theme: 'light', scale: 'tablet' })
       const lightTokens = tokenParser.flatten(lightRaw)
       expect(lightTokens['color.base.background']).toBeDefined()
-      expect(lightTokens['color.base.background'].$value).toEqual({
+      expect(lightTokens['color.base.background']!.$value).toEqual({
         colorSpace: 'srgb',
         components: [1, 1, 1],
       })
@@ -121,7 +121,7 @@ describe('Resolution Engine Integration', () => {
       const darkRaw = await engine.resolve({ theme: 'dark', scale: 'tablet' })
       const darkTokens = tokenParser.flatten(darkRaw)
       expect(darkTokens['color.base.background']).toBeDefined()
-      expect(darkTokens['color.base.background'].$value).toEqual({
+      expect(darkTokens['color.base.background']!.$value).toEqual({
         colorSpace: 'srgb',
         components: [0.067, 0.094, 0.153],
       })
@@ -150,19 +150,19 @@ describe('Resolution Engine Integration', () => {
       const mobileRaw = await engine.resolve({ theme: 'light', scale: 'mobile' })
       const mobileTokens = tokenParser.flatten(mobileRaw)
       expect(mobileTokens['font.size.base']).toBeDefined()
-      expect(mobileTokens['font.size.base'].$value).toEqual({ value: 0.875, unit: 'rem' })
+      expect(mobileTokens['font.size.base']!.$value).toEqual({ value: 0.875, unit: 'rem' })
 
       // Desktop scale should have larger font sizes
       const desktopRaw = await engine.resolve({ theme: 'light', scale: 'desktop' })
       const desktopTokens = tokenParser.flatten(desktopRaw)
       expect(desktopTokens['font.size.base']).toBeDefined()
-      expect(desktopTokens['font.size.base'].$value).toEqual({ value: 1.125, unit: 'rem' })
+      expect(desktopTokens['font.size.base']!.$value).toEqual({ value: 1.125, unit: 'rem' })
 
       // Tablet (default) should have base font sizes
       const tabletRaw = await engine.resolve({ theme: 'light', scale: 'tablet' })
       const tabletTokens = tokenParser.flatten(tabletRaw)
       expect(tabletTokens['font.size.base']).toBeDefined()
-      expect(tabletTokens['font.size.base'].$value).toEqual({ value: 1, unit: 'rem' })
+      expect(tabletTokens['font.size.base']!.$value).toEqual({ value: 1, unit: 'rem' })
     })
 
     it('resolves all token types from base set', async () => {

@@ -28,9 +28,9 @@ describe('DTCG Group Features', () => {
       const flattened = parser.flatten(tokens)
 
       expect(flattened).toHaveProperty('color.accent.$root')
-      expect(flattened['color.accent.$root'].$value).toEqual(srgb(0.867, 0, 0))
-      expect(flattened['color.accent.$root'].path).toEqual(['color', 'accent', '$root'])
-      expect(flattened['color.accent.$root'].name).toBe('color.accent.$root')
+      expect(flattened['color.accent.$root']!.$value).toEqual(srgb(0.867, 0, 0))
+      expect(flattened['color.accent.$root']!.path).toEqual(['color', 'accent', '$root'])
+      expect(flattened['color.accent.$root']!.name).toBe('color.accent.$root')
     })
 
     it('should allow $root alongside sibling tokens', async () => {
@@ -57,9 +57,9 @@ describe('DTCG Group Features', () => {
       expect(flattened).toHaveProperty('color.accent.$root')
       expect(flattened).toHaveProperty('color.accent.light')
       expect(flattened).toHaveProperty('color.accent.dark')
-      expect(flattened['color.accent.$root'].$value).toEqual(srgb(0.867, 0, 0))
-      expect(flattened['color.accent.light'].$value).toEqual(srgb(1, 0.133, 0.133))
-      expect(flattened['color.accent.dark'].$value).toEqual(srgb(0.667, 0, 0))
+      expect(flattened['color.accent.$root']!.$value).toEqual(srgb(0.867, 0, 0))
+      expect(flattened['color.accent.light']!.$value).toEqual(srgb(1, 0.133, 0.133))
+      expect(flattened['color.accent.dark']!.$value).toEqual(srgb(0.667, 0, 0))
     })
 
     it('should inherit type from parent group for $root token', async () => {
@@ -80,8 +80,8 @@ describe('DTCG Group Features', () => {
       const parser = new TokenParser()
       const flattened = parser.flatten(tokens)
 
-      expect(flattened['spacing.base.$root'].$type).toBe('dimension')
-      expect(flattened['spacing.base.small'].$type).toBe('dimension')
+      expect(flattened['spacing.base.$root']!.$type).toBe('dimension')
+      expect(flattened['spacing.base.small']!.$type).toBe('dimension')
     })
 
     it('should resolve alias references to $root tokens', async () => {
@@ -111,8 +111,8 @@ describe('DTCG Group Features', () => {
       const aliasResolver = new AliasResolver()
       const resolved = aliasResolver.resolve(flattened)
 
-      expect(resolved['color.button.background'].$value).toEqual(srgb(0, 0.4, 0.8))
-      expect(resolved['color.button.background'].originalValue).toBe('{color.primary.$root}')
+      expect(resolved['color.button.background']!.$value).toEqual(srgb(0, 0.4, 0.8))
+      expect(resolved['color.button.background']!.originalValue).toBe('{color.primary.$root}')
     })
 
     it('should validate that $root is a token, not a group', async () => {
@@ -203,7 +203,7 @@ describe('DTCG Group Features', () => {
 
       expect(tokens).toHaveProperty('color.action.brand')
       expect(tokens).not.toHaveProperty('color.action.brand.$root')
-      expect(tokens['color.action.brand'].path).toEqual(['color', 'action', 'brand'])
+      expect(tokens['color.action.brand']!.path).toEqual(['color', 'action', 'brand'])
     })
 
     it('should preserve originalValue reference string for traceability', async () => {
@@ -233,8 +233,8 @@ describe('DTCG Group Features', () => {
       const pipeline = new TokenPipeline()
       const { tokens } = await pipeline.resolve(resolver, {})
 
-      expect(tokens['color.button.bg'].originalValue).toBe('{color.primary}')
-      expect(tokens['color.button.bg'].$value).toEqual(srgb(0, 0.4, 0.8))
+      expect(tokens['color.button.bg']!.originalValue).toBe('{color.primary}')
+      expect(tokens['color.button.bg']!.$value).toEqual(srgb(0, 0.4, 0.8))
     })
   })
 
@@ -262,8 +262,8 @@ describe('DTCG Group Features', () => {
       // button-primary should inherit all tokens from button
       expect(flattened).toHaveProperty('button-primary.background')
       expect(flattened).toHaveProperty('button-primary.text')
-      expect(flattened['button-primary.background'].$value).toEqual(srgb(0, 0.4, 0.8))
-      expect(flattened['button-primary.text'].$value).toEqual(srgb(1, 1, 1))
+      expect(flattened['button-primary.background']!.$value).toEqual(srgb(0, 0.4, 0.8))
+      expect(flattened['button-primary.text']!.$value).toEqual(srgb(1, 1, 1))
     })
 
     it('should override inherited tokens with local definitions', () => {
@@ -290,9 +290,9 @@ describe('DTCG Group Features', () => {
       const flattened = parser.flatten(collection)
 
       // Override should work
-      expect(flattened['button-primary.background'].$value).toEqual(srgb(0.8, 0, 0.4))
+      expect(flattened['button-primary.background']!.$value).toEqual(srgb(0.8, 0, 0.4))
       // Inherited token should remain
-      expect(flattened['button-primary.text'].$value).toEqual(srgb(1, 1, 1))
+      expect(flattened['button-primary.text']!.$value).toEqual(srgb(1, 1, 1))
     })
 
     it('should add new tokens alongside inherited ones', () => {
@@ -319,10 +319,10 @@ describe('DTCG Group Features', () => {
       const flattened = parser.flatten(collection)
 
       // Inherited tokens
-      expect(flattened['button-primary.background'].$value).toEqual(srgb(0, 0.4, 0.8))
-      expect(flattened['button-primary.text'].$value).toEqual(srgb(1, 1, 1))
+      expect(flattened['button-primary.background']!.$value).toEqual(srgb(0, 0.4, 0.8))
+      expect(flattened['button-primary.text']!.$value).toEqual(srgb(1, 1, 1))
       // New token
-      expect(flattened['button-primary.border'].$value).toEqual(srgb(0, 0.267, 0.6))
+      expect(flattened['button-primary.border']!.$value).toEqual(srgb(0, 0.267, 0.6))
     })
 
     it('should inherit group properties like $type', () => {
@@ -343,7 +343,7 @@ describe('DTCG Group Features', () => {
       const flattened = parser.flatten(collection)
 
       // Type should be inherited
-      expect(flattened['colors-dark.primary'].$type).toBe('color')
+      expect(flattened['colors-dark.primary']!.$type).toBe('color')
     })
   })
 
@@ -381,9 +381,9 @@ describe('DTCG Group Features', () => {
       const flattened = parser.flatten(collection)
 
       // Final should have all tokens from the chain
-      expect(flattened['final.color'].$value).toEqual(srgb(0, 0.4, 0.8)) // from base
-      expect(flattened['final.spacing'].$value).toEqual({ value: 16, unit: 'px' }) // from extended
-      expect(flattened['final.border'].$value).toEqual({
+      expect(flattened['final.color']!.$value).toEqual(srgb(0, 0.4, 0.8)) // from base
+      expect(flattened['final.spacing']!.$value).toEqual({ value: 16, unit: 'px' }) // from extended
+      expect(flattened['final.border']!.$value).toEqual({
         color: srgb(0, 0, 0),
         width: { value: 1, unit: 'px' },
         style: 'solid',
@@ -416,8 +416,8 @@ describe('DTCG Group Features', () => {
       const collection = parser.parseObject(tokens)
       const flattened = parser.flatten(collection)
 
-      expect(flattened['button-primary.background'].$value).toEqual(srgb(0.8, 0, 0.4))
-      expect(flattened['button-secondary.background'].$value).toEqual(srgb(0.4, 0.4, 0.4))
+      expect(flattened['button-primary.background']!.$value).toEqual(srgb(0.8, 0, 0.4))
+      expect(flattened['button-secondary.background']!.$value).toEqual(srgb(0.4, 0.4, 0.4))
     })
 
     it('should handle nested group overrides correctly', () => {
@@ -448,9 +448,9 @@ describe('DTCG Group Features', () => {
       const flattened = parser.flatten(collection)
 
       // Overridden nested token
-      expect(flattened['input-large.field.height'].$value).toEqual({ value: 60, unit: 'px' })
+      expect(flattened['input-large.field.height']!.$value).toEqual({ value: 60, unit: 'px' })
       // Inherited nested token
-      expect(flattened['input-large.field.width'].$value).toEqual({ value: 100, unit: 'px' })
+      expect(flattened['input-large.field.width']!.$value).toEqual({ value: 100, unit: 'px' })
     })
 
     it('should support JSON Pointer syntax for $extends', () => {
@@ -470,7 +470,7 @@ describe('DTCG Group Features', () => {
       const collection = parser.parseObject(tokens)
       const flattened = parser.flatten(collection)
 
-      expect(flattened['button-primary.background'].$value).toEqual(srgb(0, 0.4, 0.8))
+      expect(flattened['button-primary.background']!.$value).toEqual(srgb(0, 0.4, 0.8))
     })
   })
 
@@ -575,8 +575,8 @@ describe('DTCG Group Features', () => {
       const collection = parser.parseObject(tokens)
       const flattened = parser.flatten(collection)
 
-      expect(flattened['extended.primary'].$value).toEqual(srgb(0, 0.4, 0.8))
-      expect(flattened['extended.primary'].$type).toBe('color')
+      expect(flattened['extended.primary']!.$value).toEqual(srgb(0, 0.4, 0.8))
+      expect(flattened['extended.primary']!.$type).toBe('color')
     })
 
     it('should support extending a group with $root token', () => {
@@ -601,10 +601,10 @@ describe('DTCG Group Features', () => {
       const collection = parser.parseObject(tokens)
       const flattened = parser.flatten(collection)
 
-      expect(flattened['color-override.$root'].$value).toEqual(srgb(0.867, 0, 0))
-      expect(flattened['color-override.$root'].$type).toBe('color')
-      expect(flattened['color-override.light'].$value).toEqual(srgb(1, 0.133, 0.133))
-      expect(flattened['color-override.light'].$type).toBe('color')
+      expect(flattened['color-override.$root']!.$value).toEqual(srgb(0.867, 0, 0))
+      expect(flattened['color-override.$root']!.$type).toBe('color')
+      expect(flattened['color-override.light']!.$value).toEqual(srgb(1, 0.133, 0.133))
+      expect(flattened['color-override.light']!.$type).toBe('color')
     })
 
     it('should throw error when extending non-existent group', () => {

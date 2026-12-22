@@ -36,7 +36,7 @@ describe('Complete Build Workflow E2E Tests', () => {
       expect(tokens).toBeDefined()
       expect(Object.keys(tokens).length).toBeGreaterThan(0)
       expect(tokens['color.primitive.red']).toBeDefined()
-      expect(tokens['color.primitive.red'].$value).toEqual({
+      expect(tokens['color.primitive.red']!.$value).toEqual({
         colorSpace: 'srgb',
         components: [1, 0, 0],
       })
@@ -56,11 +56,11 @@ describe('Complete Build Workflow E2E Tests', () => {
       })
 
       // Light and dark themes should have different background colors
-      expect(lightTokens['color.base.background'].$value).toEqual({
+      expect(lightTokens['color.base.background']!.$value).toEqual({
         colorSpace: 'srgb',
         components: [1, 1, 1],
       })
-      expect(darkTokens['color.base.background'].$value).toEqual({
+      expect(darkTokens['color.base.background']!.$value).toEqual({
         colorSpace: 'srgb',
         components: [0.067, 0.094, 0.153],
       })
@@ -104,9 +104,9 @@ describe('Complete Build Workflow E2E Tests', () => {
 
       expect(result.success).toBe(true)
       expect(result.outputs).toHaveLength(1)
-      expect(result.outputs[0].name).toBe('css')
+      expect(result.outputs[0]!.name).toBe('css')
 
-      const cssContent = result.outputs[0].content
+      const cssContent = result.outputs[0]!.content
       expect(cssContent).toContain(':root {')
       expect(cssContent).toContain('--color-primitive-red:')
     })
@@ -133,7 +133,7 @@ describe('Complete Build Workflow E2E Tests', () => {
       expect(result.success).toBe(true)
       expect(result.outputs).toHaveLength(1)
 
-      const jsonContent = result.outputs[0].content
+      const jsonContent = result.outputs[0]!.content
       const parsed = JSON.parse(jsonContent)
 
       expect(parsed['color.primitive.red']).toEqual({
@@ -161,7 +161,7 @@ describe('Complete Build Workflow E2E Tests', () => {
       expect(result.success).toBe(true)
       expect(result.outputs).toHaveLength(1)
 
-      const jsContent = result.outputs[0].content
+      const jsContent = result.outputs[0]!.content
       expect(jsContent).toContain('const tokens = {')
       expect(jsContent).toContain('color: {')
     })

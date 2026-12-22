@@ -1,12 +1,14 @@
 import { rm } from 'node:fs/promises'
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { build } from '../../../src/dispersa'
 import {
-    BuildConfig,
-    css,
-    json,
+  BuildConfig,
+  css,
+  json,
+  type Renderer,
+  type Transform,
 } from '../../../src/index'
 import { colorToHex, nameKebabCase } from '@processing/transforms'
 import { getFixturePath } from '../../utils/test-helpers'
@@ -92,8 +94,7 @@ describe('Build Transform Integration', () => {
 
   describe('Custom Transforms', () => {
     it('uses custom transform correctly', async () => {
-      const customDoubleTransform = {
-        name: 'test/double-value',
+      const customDoubleTransform: Transform = {
         matcher: (token) => token.$type === 'number',
         transform: (token) => ({
           ...token,
@@ -132,8 +133,9 @@ describe('Build Transform Integration', () => {
 
   describe('Custom Renderers', () => {
     it('uses custom renderer correctly', async () => {
-      const customRenderer = {
-        format: (tokens) => {
+      const customRenderer: Renderer = {
+        format: (context) => {
+          const tokens = context.permutations[0]?.tokens ?? {}
           return `CUSTOM FORMAT: ${Object.keys(tokens).length} tokens`
         },
       }

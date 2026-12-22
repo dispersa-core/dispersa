@@ -7,11 +7,12 @@ import { bundleAsJsModule } from '@outputs/js/presets/bundle'
 
 describe('JavaScript Module Bundler', () => {
   const mockResolver: ResolverDocument = {
+    version: '2025.10',
     modifiers: {
       theme: {
         contexts: {
-          light: { tokens: {} },
-          dark: { tokens: {} },
+          light: [],
+          dark: [],
         },
         default: 'light',
       },
@@ -71,6 +72,7 @@ describe('JavaScript Module Bundler', () => {
 
   it('getTokens() should return the matching permutation tokens', async () => {
     const resolver: ResolverDocument = {
+      version: '2025.10',
       modifiers: {
         theme: {
           contexts: { light: [], dark: [] },

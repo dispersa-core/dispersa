@@ -8,7 +8,6 @@ import type { ResolverDocument } from '../../../src/resolution/types'
 import type { OutputConfig, RenderContext } from '@outputs/types'
 import { isOutputTree } from '@outputs'
 import { CssRenderer } from '@outputs/css'
-import type { RenderContext } from '@outputs/types'
 import { ReferenceResolver, ResolutionEngine } from '../../../src/resolution'
 import { AliasResolver } from '../../../src/resolution/alias-resolver'
 import { TokenParser } from '../../../src/engine/token-parser'
@@ -329,11 +328,11 @@ describe('CSS Renderer', () => {
       stops: Array<{ color: Record<string, unknown>; position: number }>,
       originalValue: unknown,
     ): ResolvedToken => ({
-      $value: stops,
+      $value: stops as unknown as ResolvedToken['$value'],
       $type: 'gradient',
       name: 'gradient.brand',
       path: ['gradient', 'brand'],
-      originalValue,
+      originalValue: originalValue as ResolvedToken['originalValue'],
     })
 
     const blueStop = { color: { colorSpace: 'srgb', components: [0, 0, 1], alpha: 1 }, position: 0 }

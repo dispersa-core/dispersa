@@ -9,18 +9,14 @@ import type { ResolverDocument } from '../../../src/resolution/types'
 import { CssRenderer } from '@outputs/css'
 import { JsonRenderer } from '@outputs/json'
 import { isOutputTree } from '@outputs'
-import type { RenderContext } from '@outputs/types'
-import { AliasResolver } from '../../../src/resolution/alias-resolver'
 import { TokenParser } from '../../../src/engine/token-parser'
 
 describe('Composite Tokens', () => {
   let parser: TokenParser
-  let aliasResolver: AliasResolver
   const fixturesDir = path.join(__dirname, '..', '..', 'fixtures', 'tokens')
 
   beforeEach(() => {
     parser = new TokenParser()
-    aliasResolver = new AliasResolver()
   })
 
   const baseResolver: ResolverDocument = {
@@ -42,7 +38,7 @@ describe('Composite Tokens', () => {
       const raw = await parser.parseFile(shadowsPath)
       const tokens = parser.flatten(raw)
 
-      const shadow = tokens['shadow.elevation.sm']
+      const shadow = tokens['shadow.elevation.sm']!
       expect(shadow).toBeDefined()
       expect(shadow.$type).toBe('shadow')
       expect(shadow.$value).toHaveProperty('offsetX')
@@ -56,7 +52,7 @@ describe('Composite Tokens', () => {
       const raw = await parser.parseFile(shadowsPath)
       const tokens = parser.flatten(raw)
 
-      const shadow = tokens['shadow.elevation.xl']
+      const shadow = tokens['shadow.elevation.xl']!
       expect(shadow).toBeDefined()
       expect(Array.isArray(shadow.$value)).toBe(true)
       expect((shadow.$value as unknown as Record<string, unknown>[]).length).toBeGreaterThan(1)
@@ -98,7 +94,7 @@ describe('Composite Tokens', () => {
       const raw = await parser.parseFile(typographyPath)
       const tokens = parser.flatten(raw)
 
-      const typography = tokens['typography.heading']
+      const typography = tokens['typography.heading']!
       expect(typography).toBeDefined()
       expect(typography.$type).toBe('typography')
       expect(typography.$value).toHaveProperty('fontFamily')
@@ -115,7 +111,7 @@ describe('Composite Tokens', () => {
       const raw = await parser.parseFile(borderPath)
       const tokens = parser.flatten(raw)
 
-      const border = tokens['border.heavy']
+      const border = tokens['border.heavy']!
       expect(border).toBeDefined()
       expect(border.$type).toBe('border')
       expect(border.$value).toHaveProperty('color')
@@ -130,7 +126,7 @@ describe('Composite Tokens', () => {
       const raw = await parser.parseFile(strokeStylePath)
       const tokens = parser.flatten(raw)
 
-      const strokeStyle = tokens['stroke.dashed']
+      const strokeStyle = tokens['stroke.dashed']!
       expect(strokeStyle).toBeDefined()
       expect(strokeStyle.$type).toBe('strokeStyle')
     })
@@ -142,7 +138,7 @@ describe('Composite Tokens', () => {
       const raw = await parser.parseFile(transitionPath)
       const tokens = parser.flatten(raw)
 
-      const transition = tokens['transition.emphasis']
+      const transition = tokens['transition.emphasis']!
       expect(transition).toBeDefined()
       expect(transition.$type).toBe('transition')
       expect(transition.$value).toHaveProperty('duration')
@@ -157,7 +153,7 @@ describe('Composite Tokens', () => {
       const raw = await parser.parseFile(gradientPath)
       const tokens = parser.flatten(raw)
 
-      const gradient = tokens['gradient.blueToRed']
+      const gradient = tokens['gradient.blueToRed']!
       expect(gradient).toBeDefined()
       expect(gradient.$type).toBe('gradient')
       expect(Array.isArray(gradient.$value)).toBe(true)

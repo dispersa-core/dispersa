@@ -34,8 +34,8 @@ describe('ResolverParser', () => {
       expect(resolver.sets).toBeDefined()
       expect(resolver.sets?.base).toBeDefined()
       expect(resolver.sets?.semantic).toBeDefined()
-      expect(resolver.sets?.base.sources).toHaveLength(6)
-      expect(resolver.sets?.semantic.sources).toHaveLength(1)
+      expect(resolver.sets?.base!.sources).toHaveLength(6)
+      expect(resolver.sets?.semantic!.sources).toHaveLength(1)
     })
 
     it('parses modifiers with correct structure', async () => {

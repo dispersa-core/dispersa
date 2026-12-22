@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ResolverDocument } from '../../../src/resolution/types'
+import type { InternalResolvedTokens } from '@shared/token-types'
 import { bundleAsCss } from '@outputs/css/presets'
 
 describe('CSS bundler ordering', () => {
@@ -38,7 +39,7 @@ describe('CSS bundler ordering', () => {
       ],
     }
 
-    const baseTokens = {
+    const baseTokens: InternalResolvedTokens = {
       'color.primary': {
         $value: { colorSpace: 'srgb', components: [0, 0, 0] },
         $type: 'color',
@@ -117,7 +118,7 @@ describe('CSS bundler ordering', () => {
       ],
     }
 
-    const baseTokens = {
+    const baseTokens: InternalResolvedTokens = {
       'color.primary': {
         $value: { colorSpace: 'srgb', components: [0, 0, 0] },
         $type: 'color',

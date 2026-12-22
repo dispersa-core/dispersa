@@ -40,7 +40,7 @@ describe('Pipeline $ref Resolution', () => {
 
     const tokens = await resolveTokens(resolver)
 
-    expect(tokens['color.derived'].$value).toEqual({
+    expect(tokens['color.derived']!.$value).toEqual({
       colorSpace: 'srgb',
       components: [0.2, 0.4, 0.7],
     })
@@ -74,7 +74,7 @@ describe('Pipeline $ref Resolution', () => {
 
     const tokens = await resolveTokens(resolver)
 
-    expect(tokens['color.alias'].$value).toEqual({
+    expect(tokens['color.alias']!.$value).toEqual({
       colorSpace: 'srgb',
       components: [0.1, 0.2, 0.3],
     })
@@ -109,7 +109,7 @@ describe('Pipeline $ref Resolution', () => {
 
     const tokens = await resolveTokens(resolver)
 
-    expect(tokens['colors.primary'].$value).toEqual({
+    expect(tokens['colors.primary']!.$value).toEqual({
       colorSpace: 'srgb',
       components: [0.2, 0.4, 0.9],
     })
@@ -146,8 +146,8 @@ describe('Pipeline $ref Resolution', () => {
 
     const tokens = await resolveTokens(resolver)
 
-    expect(tokens['color.viaAlias'].$type).toBe('color')
-    expect(tokens['color.viaRef'].$type).toBe('color')
+    expect(tokens['color.viaAlias']!.$type).toBe('color')
+    expect(tokens['color.viaRef']!.$type).toBe('color')
   })
 
   it('throws on type mismatch for pure alias and token-level $ref by default', async () => {
@@ -209,7 +209,7 @@ describe('Pipeline $ref Resolution', () => {
 
     const tokens = await resolveTokens(resolver, {}, { mode: 'warn' })
 
-    expect(tokens['color.base'].$value).toEqual({
+    expect(tokens['color.base']!.$value).toEqual({
       colorSpace: 'srgb',
       components: [{ $ref: '#/color/missing/$value/components/0' }, 0.4, 0.7],
     })

@@ -13,8 +13,8 @@ import type {
 import type { InternalResolvedToken, ResolvedToken, ResolvedTokens } from '@shared/token-types'
 
 const makeToken = (name: string, value: unknown, type?: string): ResolvedToken => ({
-  $value: value,
-  $type: type,
+  $value: value as ResolvedToken['$value'],
+  $type: type as ResolvedToken['$type'],
   path: name.split('.'),
   name,
   originalValue: value as string,
@@ -26,8 +26,8 @@ const makeInternalToken = (
   type: string,
   sourceModifier?: string,
 ): InternalResolvedToken => ({
-  $value: value,
-  $type: type,
+  $value: value as InternalResolvedToken['$value'],
+  $type: type as InternalResolvedToken['$type'],
   path: name.split('.'),
   name,
   originalValue: value as string,
@@ -35,6 +35,7 @@ const makeInternalToken = (
 })
 
 const mockResolver: ResolverDocument = {
+  version: '2025.10',
   resolutionOrder: [],
 }
 
@@ -569,6 +570,7 @@ describe('Tailwind CSS v4 Renderer', () => {
 
   describe('bundle mode with modifier overrides', () => {
     const modifierResolver: ResolverDocument = {
+      version: '2025.10',
       resolutionOrder: [{ $ref: '#/sets/core' }, { $ref: '#/modifiers/theme' }],
       modifiers: {
         theme: {
@@ -850,6 +852,7 @@ describe('Tailwind CSS v4 Renderer', () => {
 
   describe('@custom-variant auto-derivation', () => {
     const modifierResolver: ResolverDocument = {
+      version: '2025.10',
       resolutionOrder: [{ $ref: '#/sets/core' }, { $ref: '#/modifiers/theme' }],
       modifiers: {
         theme: {
@@ -1002,6 +1005,7 @@ describe('Tailwind CSS v4 Renderer', () => {
 
     it('should produce multiple @custom-variant lines for multiple modifier dimensions', async () => {
       const multiResolver: ResolverDocument = {
+        version: '2025.10',
         resolutionOrder: [],
         modifiers: {
           theme: { contexts: { light: [], dark: [] }, default: 'light' },

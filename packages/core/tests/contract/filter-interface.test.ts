@@ -7,12 +7,12 @@
 
 import { beforeEach, describe, expect, it } from 'vitest'
 import { byPath, byType, isAlias, isBase, type Filter } from '@processing/filters'
-import type { ResolvedToken } from '@shared/token-types'
+import type { InternalResolvedToken, ResolvedToken } from '@shared/token-types'
 
 describe('Filter Interface Contract', () => {
   let mockColorToken: ResolvedToken
   let mockShadowToken: ResolvedToken
-  let mockAliasToken: ResolvedToken
+  let mockAliasToken: InternalResolvedToken
   let mockBaseToken: ResolvedToken
 
   beforeEach(() => {

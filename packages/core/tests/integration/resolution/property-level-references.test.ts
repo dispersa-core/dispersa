@@ -267,7 +267,7 @@ describe('Property-Level References (JSON Pointer Only)', () => {
       const resolved = aliasResolver.resolve(tokens)
 
       // Whole token reference works fine
-      expect(resolved['color.secondary'].$value).toStrictEqual({
+      expect(resolved['color.secondary']!.$value).toStrictEqual({
         colorSpace: 'srgb',
         components: [1, 0, 0],
       })
@@ -301,7 +301,7 @@ describe('Property-Level References (JSON Pointer Only)', () => {
       const resolved = aliasResolver.resolve(tokens)
 
       // Should resolve to the token named "color.primary.main", not property access
-      expect(resolved['reference'].$value).toStrictEqual({
+      expect(resolved['reference']!.$value).toStrictEqual({
         colorSpace: 'srgb',
         components: [1, 0, 0],
       })
@@ -342,7 +342,7 @@ describe('Property-Level References (JSON Pointer Only)', () => {
       const resolved = aliasResolver.resolve(tokens)
 
       // The alias should resolve to the full shadow object
-      expect(resolved['shadow.alias'].$value).toEqual({
+      expect(resolved['shadow.alias']!.$value).toEqual({
         color: { colorSpace: 'srgb', components: [0, 0, 0], alpha: 0.1 },
         offsetX: { value: 0, unit: 'px' },
         offsetY: { value: 2, unit: 'px' },
@@ -420,7 +420,7 @@ describe('Property-Level References (JSON Pointer Only)', () => {
       const resolved = aliasResolver.resolve(tokens)
 
       // All references should be resolved
-      expect(resolved['shadow.branded'].$value).toEqual({
+      expect(resolved['shadow.branded']!.$value).toEqual({
         color: { colorSpace: 'srgb', components: [0, 0.5, 1], alpha: 0.8 },
         offsetX: { value: 0, unit: 'px' },
         offsetY: { value: 4, unit: 'px' },
@@ -529,7 +529,7 @@ describe('Property-Level References (JSON Pointer Only)', () => {
       }
 
       const resolved = aliasResolver.resolve(tokens)
-      const layered = resolved['shadow.layered'].$value as Array<any>
+      const layered = resolved['shadow.layered']!.$value as Array<unknown>
 
       expect(Array.isArray(layered)).toBe(true)
       expect(layered).toHaveLength(2)

@@ -36,7 +36,7 @@ describe('Alias Resolver Integration Tests', () => {
       const resolved = aliasResolver.resolve(tokens)
 
       // color.base.background references color.primitive.gray.50, but light theme overrides to white
-      expect(resolved['color.base.background'].$value).toEqual({
+      expect(resolved['color.base.background']!.$value).toEqual({
         colorSpace: 'srgb',
         components: [1, 1, 1],
       })
@@ -47,7 +47,7 @@ describe('Alias Resolver Integration Tests', () => {
       const resolved = aliasResolver.resolve(tokens)
 
       // semantic.color.text.primary → color.base.text → color.primitive.gray.900
-      expect(resolved['semantic.color.text.primary'].$value).toEqual({
+      expect(resolved['semantic.color.text.primary']!.$value).toEqual({
         colorSpace: 'srgb',
         components: [0.067, 0.094, 0.153],
       })
@@ -58,7 +58,7 @@ describe('Alias Resolver Integration Tests', () => {
       const resolved = aliasResolver.resolve(tokens)
 
       // Direct value should remain unchanged
-      expect(resolved['color.primitive.red'].$value).toEqual({
+      expect(resolved['color.primitive.red']!.$value).toEqual({
         colorSpace: 'srgb',
         components: [1, 0, 0],
       })
@@ -71,7 +71,7 @@ describe('Alias Resolver Integration Tests', () => {
       const resolved = aliasResolver.resolve(tokens)
 
       // semantic.color.action.primary → color.base.primary → color.primitive.brand.blue
-      expect(resolved['semantic.color.action.primary'].$value).toEqual({
+      expect(resolved['semantic.color.action.primary']!.$value).toEqual({
         colorSpace: 'srgb',
         components: [0, 0.482, 1],
       })
@@ -82,10 +82,10 @@ describe('Alias Resolver Integration Tests', () => {
       const resolved = aliasResolver.resolve(tokens)
 
       // spacing.semantic.md → spacing.scale.4
-      expect(resolved['spacing.semantic.md'].$value).toEqual({ value: 1, unit: 'rem' })
+      expect(resolved['spacing.semantic.md']!.$value).toEqual({ value: 1, unit: 'rem' })
 
       // semantic.spacing.component.padding → spacing.semantic.md → spacing.scale.4
-      expect(resolved['semantic.spacing.component.padding'].$value).toEqual({
+      expect(resolved['semantic.spacing.component.padding']!.$value).toEqual({
         value: 1,
         unit: 'rem',
       })
@@ -98,7 +98,7 @@ describe('Alias Resolver Integration Tests', () => {
       const resolved = aliasResolver.resolve(tokens)
 
       // Shadow tokens support aliases (stable composite type)
-      const shadow = resolved['shadow.elevation.md']
+      const shadow = resolved['shadow.elevation.md']!
       expect(shadow).toBeDefined()
       expect(shadow.$type).toBe('shadow')
 
@@ -131,7 +131,7 @@ describe('Alias Resolver Integration Tests', () => {
       }
 
       const resolved = aliasResolver.resolve(tokens)
-      expect(resolved['computed.value'].$value).toBe('The value is {"value":16,"unit":"px"}')
+      expect(resolved['computed.value']!.$value).toBe('The value is {"value":16,"unit":"px"}')
     })
 
     it('should resolve multiple aliases in one string', () => {
@@ -159,7 +159,7 @@ describe('Alias Resolver Integration Tests', () => {
       }
 
       const resolved = aliasResolver.resolve(tokens)
-      expect(resolved.combined.$value).toBe('{"value":16,"unit":"px"} Arial')
+      expect(resolved.combined!.$value).toBe('{"value":16,"unit":"px"} Arial')
     })
   })
 
@@ -272,7 +272,7 @@ describe('Alias Resolver Integration Tests', () => {
 
       const resolved = aliasResolver.resolve(missingReferenceTokens)
 
-      expect(resolved['color.primary'].$value).toBe('{missing.token}')
+      expect(resolved['color.primary']!.$value).toBe('{missing.token}')
       expect(warn).toHaveBeenCalled()
       warn.mockRestore()
     })
@@ -282,7 +282,7 @@ describe('Alias Resolver Integration Tests', () => {
 
       const resolved = aliasResolver.resolve(missingReferenceTokens)
 
-      expect(resolved['color.primary'].$value).toBe('{missing.token}')
+      expect(resolved['color.primary']!.$value).toBe('{missing.token}')
     })
   })
 
@@ -377,11 +377,11 @@ describe('Alias Resolver Integration Tests', () => {
       }
 
       const resolved = aliasResolver.resolve(tokens)
-      expect(resolved['color.red'].$value).toStrictEqual({
+      expect(resolved['color.red']!.$value).toStrictEqual({
         colorSpace: 'srgb',
         components: [0, 0.27, 0.55],
       })
-      expect(resolved['color.blue'].$value).toStrictEqual({
+      expect(resolved['color.blue']!.$value).toStrictEqual({
         colorSpace: 'srgb',
         components: [0, 0.27, 0.55],
       })
@@ -413,15 +413,15 @@ describe('Alias Resolver Integration Tests', () => {
       }
 
       const resolved = aliasResolver.resolve(tokens)
-      expect(resolved.base.$value).toStrictEqual({
+      expect(resolved.base!.$value).toStrictEqual({
         colorSpace: 'srgb',
         components: [0, 0.27, 0.55],
       })
-      expect(resolved.alias.$value).toStrictEqual({
+      expect(resolved.alias!.$value).toStrictEqual({
         colorSpace: 'srgb',
         components: [0, 0.27, 0.55],
       })
-      expect(resolved.direct.$value).toStrictEqual({
+      expect(resolved.direct!.$value).toStrictEqual({
         colorSpace: 'srgb',
         components: [0, 0.27, 0.55],
       })
@@ -448,8 +448,8 @@ describe('Alias Resolver Integration Tests', () => {
       }
 
       const resolved = aliasResolver.resolve(tokens)
-      expect(resolved.alias.$description).toBe('Alias to base')
-      expect(resolved.alias.$value).toStrictEqual({
+      expect(resolved.alias!.$description).toBe('Alias to base')
+      expect(resolved.alias!.$value).toStrictEqual({
         colorSpace: 'srgb',
         components: [0, 0.27, 0.55],
       })

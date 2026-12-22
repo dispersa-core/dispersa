@@ -23,11 +23,11 @@ import type { ResolvedToken } from '@shared/token-types'
 
 function makeToken(name: string, value: unknown, tokenType: string): ResolvedToken {
   return {
-    $value: value,
+    $value: value as ResolvedToken['$value'],
     $type: tokenType as ResolvedToken['$type'],
     name,
     path: name.split('.'),
-    originalValue: value,
+    originalValue: value as ResolvedToken['originalValue'],
   }
 }
 

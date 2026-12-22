@@ -8,32 +8,38 @@ describe('Filter Integration Tests', () => {
       const colorFilter = byType('color')
       const dimensionFilter = byType('dimension')
 
-      const testTokens = {
+      const testTokens: Record<string, ResolvedToken> = {
         'color.primary': {
-          $type: 'color' as const,
+          $type: 'color',
           $value: { colorSpace: 'srgb', components: [0, 0.27, 0.55] },
           path: ['color', 'primary'],
+          name: 'color.primary',
+          originalValue: '#00458c',
         },
         'spacing.base': {
-          $type: 'dimension' as const,
+          $type: 'dimension',
           $value: { value: 16, unit: 'px' },
           path: ['spacing', 'base'],
+          name: 'spacing.base',
+          originalValue: { value: 16, unit: 'px' },
         },
         'color.secondary': {
-          $type: 'color' as const,
+          $type: 'color',
           $value: { colorSpace: 'srgb', components: [0, 1, 0] },
           path: ['color', 'secondary'],
+          name: 'color.secondary',
+          originalValue: '#00ff00',
         },
       }
 
       // Test color filter directly
-      expect(colorFilter.filter(testTokens['color.primary'])).toBe(true)
-      expect(colorFilter.filter(testTokens['spacing.base'])).toBe(false)
-      expect(colorFilter.filter(testTokens['color.secondary'])).toBe(true)
+      expect(colorFilter.filter(testTokens['color.primary']!)).toBe(true)
+      expect(colorFilter.filter(testTokens['spacing.base']!)).toBe(false)
+      expect(colorFilter.filter(testTokens['color.secondary']!)).toBe(true)
 
       // Test dimension filter directly
-      expect(dimensionFilter.filter(testTokens['color.primary'])).toBe(false)
-      expect(dimensionFilter.filter(testTokens['spacing.base'])).toBe(true)
+      expect(dimensionFilter.filter(testTokens['color.primary']!)).toBe(false)
+      expect(dimensionFilter.filter(testTokens['spacing.base']!)).toBe(true)
     })
   })
 
@@ -143,10 +149,10 @@ describe('Filter Integration Tests', () => {
 
       expect(aliasTokens).toHaveLength(2)
       expect(baseTokens).toHaveLength(2)
-      expect(aliasTokens[0].path).toEqual(['color', 'semantic', 'error'])
-      expect(aliasTokens[1].path).toEqual(['color', 'semantic', 'success'])
-      expect(baseTokens[0].path).toEqual(['color', 'red', '500'])
-      expect(baseTokens[1].path).toEqual(['color', 'green', '500'])
+      expect(aliasTokens[0]!.path).toEqual(['color', 'semantic', 'error'])
+      expect(aliasTokens[1]!.path).toEqual(['color', 'semantic', 'success'])
+      expect(baseTokens[0]!.path).toEqual(['color', 'red', '500'])
+      expect(baseTokens[1]!.path).toEqual(['color', 'green', '500'])
     })
   })
 
@@ -157,19 +163,29 @@ describe('Filter Integration Tests', () => {
       const shadowToken: ResolvedToken = {
         $type: 'shadow',
         $value: {
-          color: '#000000',
-          offsetX: '0px',
-          offsetY: '4px',
-          blur: '8px',
-          spread: '0px',
+          color: { colorSpace: 'srgb', components: [0, 0, 0] },
+          offsetX: { value: 0, unit: 'px' },
+          offsetY: { value: 4, unit: 'px' },
+          blur: { value: 8, unit: 'px' },
+          spread: { value: 0, unit: 'px' },
         },
         path: ['shadow', 'card'],
+        name: 'shadow.card',
+        originalValue: {
+          color: { colorSpace: 'srgb', components: [0, 0, 0] },
+          offsetX: { value: 0, unit: 'px' },
+          offsetY: { value: 4, unit: 'px' },
+          blur: { value: 8, unit: 'px' },
+          spread: { value: 0, unit: 'px' },
+        },
       }
 
       const colorToken: ResolvedToken = {
         $type: 'color',
         $value: { colorSpace: 'srgb', components: [0, 0.27, 0.55] },
         path: ['color', 'primary'],
+        name: 'color.primary',
+        originalValue: '#00458c',
       }
 
       expect(shadowFilter.filter(shadowToken)).toBe(true)
@@ -184,12 +200,16 @@ describe('Filter Integration Tests', () => {
         $type: 'dimension',
         $value: { value: 16, unit: 'px' },
         path: ['spacing', 'base'],
+        name: 'spacing.base',
+        originalValue: { value: 16, unit: 'px' },
       }
 
       const colorToken: ResolvedToken = {
         $type: 'color',
         $value: { colorSpace: 'srgb', components: [0, 0.27, 0.55] },
         path: ['color', 'primary'],
+        name: 'color.primary',
+        originalValue: '#00458c',
       }
 
       expect(spacingFilter.filter(spacingToken)).toBe(true)
@@ -202,6 +222,8 @@ describe('Filter Integration Tests', () => {
         $type: 'color',
         $value: { colorSpace: 'srgb', components: [0, 0.27, 0.55] },
         path: ['color', 'semantic', 'error'],
+        name: 'color.semantic.error',
+        originalValue: '#00458c',
       }
 
       expect(semanticFilter.filter(semanticToken)).toBe(true)
@@ -213,12 +235,10 @@ describe('Filter Integration Tests', () => {
     it('should apply multiple filters with AND logic', () => {
       // Create filters
       const colorFilter: Filter = {
-        name: 'colors',
         filter: (token) => token.$type === 'color',
       }
 
       const primaryFilter: Filter = {
-        name: 'primary',
         filter: (token) => token.path.includes('primary'),
       }
 
@@ -227,16 +247,22 @@ describe('Filter Integration Tests', () => {
           $type: 'color',
           $value: { colorSpace: 'srgb', components: [0, 0.27, 0.55] },
           path: ['color', 'primary'],
+          name: 'color.primary',
+          originalValue: '#00458c',
         },
         {
           $type: 'color',
           $value: { colorSpace: 'srgb', components: [0, 1, 0] },
           path: ['color', 'secondary'],
+          name: 'color.secondary',
+          originalValue: '#00ff00',
         },
         {
           $type: 'dimension',
           $value: { value: 16, unit: 'px' },
           path: ['spacing', 'primary'],
+          name: 'spacing.primary',
+          originalValue: { value: 16, unit: 'px' },
         },
       ]
 
@@ -246,7 +272,7 @@ describe('Filter Integration Tests', () => {
       })
 
       expect(filtered).toHaveLength(1)
-      expect(filtered[0].path).toEqual(['color', 'primary'])
+      expect(filtered[0]!.path).toEqual(['color', 'primary'])
     })
   })
 
@@ -258,6 +284,8 @@ describe('Filter Integration Tests', () => {
         $type: 'color',
         $value: { colorSpace: 'srgb', components: [0, 0.27, 0.55] },
         path: ['color'],
+        name: 'color',
+        originalValue: '#00458c',
       }
 
       expect(filter.filter(singleSegmentToken)).toBe(true)
@@ -270,18 +298,24 @@ describe('Filter Integration Tests', () => {
         $type: 'color',
         $value: { colorSpace: 'srgb', components: [0, 0.27, 0.55] },
         path: ['color', 'primary'],
+        name: 'color.primary',
+        originalValue: '#00458c',
       }
 
       const colorsToken: ResolvedToken = {
         $type: 'color',
         $value: { colorSpace: 'srgb', components: [0, 0.27, 0.55] },
         path: ['colors', 'blue'],
+        name: 'colors.blue',
+        originalValue: '#00458c',
       }
 
       const colorfulToken: ResolvedToken = {
         $type: 'color',
         $value: { colorSpace: 'srgb', components: [0, 0.27, 0.55] },
         path: ['colorful', 'x'],
+        name: 'colorful.x',
+        originalValue: '#00458c',
       }
 
       expect(filter.filter(colorToken)).toBe(true)
@@ -296,18 +330,24 @@ describe('Filter Integration Tests', () => {
         $type: 'color',
         $value: { colorSpace: 'srgb', components: [0, 0.27, 0.55] },
         path: ['color', 'brand', 'primary'],
+        name: 'color.brand.primary',
+        originalValue: '#00458c',
       }
 
       const otherBrandToken: ResolvedToken = {
         $type: 'color',
         $value: { colorSpace: 'srgb', components: [0, 0.27, 0.55] },
         path: ['color', 'brands', 'primary'],
+        name: 'color.brands.primary',
+        originalValue: '#00458c',
       }
 
       const colorToken: ResolvedToken = {
         $type: 'color',
         $value: { colorSpace: 'srgb', components: [0, 0.27, 0.55] },
         path: ['color'],
+        name: 'color',
+        originalValue: '#00458c',
       }
 
       expect(filter.filter(brandToken)).toBe(true)
@@ -317,7 +357,6 @@ describe('Filter Integration Tests', () => {
 
     it('should return empty result when all tokens are filtered out', () => {
       const neverMatchFilter: Filter = {
-        name: 'never',
         filter: () => false,
       }
 
@@ -326,11 +365,15 @@ describe('Filter Integration Tests', () => {
           $type: 'color',
           $value: { colorSpace: 'srgb', components: [0, 0.27, 0.55] },
           path: ['color', 'primary'],
+          name: 'color.primary',
+          originalValue: '#00458c',
         },
         {
           $type: 'dimension',
           $value: { value: 16, unit: 'px' },
           path: ['spacing', 'base'],
+          name: 'spacing.base',
+          originalValue: { value: 16, unit: 'px' },
         },
       ]
 
