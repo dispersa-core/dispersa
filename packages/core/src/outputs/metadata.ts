@@ -14,19 +14,27 @@ import type { ResolvedToken } from '@shared/token-types'
 
 export type CommentFormat = 'css' | 'js' | 'swift' | 'kotlin' | 'tailwind'
 
+const LINE_BREAK_RE = /\r?\n|\r|\u2028|\u2029/g
+
 function sanitizeText(text: string, format: CommentFormat): string {
   switch (format) {
     case 'css':
     case 'tailwind':
-      return text.replace(/\*\//g, '*\\/').replace(/\r?\n/g, ' ').trim()
+      return text.replace(/\*\//g, '*\\/').replace(LINE_BREAK_RE, ' ').trim()
     case 'kotlin':
-      return text.replace(/\*\//g, '* /').replace(/\r?\n/g, ' ').trim()
+      return text.replace(/\*\//g, '* /').replace(LINE_BREAK_RE, ' ').trim()
     case 'js':
     case 'swift':
-      return text.replace(/\r?\n/g, ' ').trim()
+      return text.replace(LINE_BREAK_RE, ' ').trim()
     default:
       return text.trim()
   }
+}
+
+function escapeStringLiteral(text: string, format: 'swift' | 'kotlin'): string {
+  const singleLine = text.replace(LINE_BREAK_RE, ' ').trim()
+  const escaped = singleLine.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+  return format === 'kotlin' ? escaped.replace(/\$/g, '\\$') : escaped
 }
 
 function buildDeprecationText(token: ResolvedToken): string {
@@ -72,16 +80,18 @@ export function buildTokenDeprecationComment(
     return undefined
   }
 
+  const sanitized = sanitizeText(text, format)
+
   switch (format) {
     case 'css':
     case 'tailwind':
-      return `/* ${text} */`
+      return `/* ${sanitized} */`
     case 'js':
-      return `// ${text}`
+      return `// ${sanitized}`
     case 'swift':
-      return `/// ${text}`
+      return `/// ${sanitized}`
     case 'kotlin':
-      return `/** ${text} */`
+      return `/** ${sanitized} */`
     default:
       return undefined
   }
@@ -103,9 +113,10 @@ export function buildSwiftDeprecationAttribute(token: ResolvedToken): string | u
     return undefined
   }
 
-  const msg = typeof token.$deprecated === 'string' ? token.$deprecated : ''
+  const msg =
+    typeof token.$deprecated === 'string' ? escapeStringLiteral(token.$deprecated, 'swift') : ''
   if (msg) {
-    return `@available(*, deprecated, message: "${sanitizeText(msg, 'swift')}")`
+    return `@available(*, deprecated, message: "${msg}")`
   }
   return '@available(*, deprecated)'
 }
@@ -115,9 +126,10 @@ export function buildKotlinDeprecationAnnotation(token: ResolvedToken): string |
     return undefined
   }
 
-  const msg = typeof token.$deprecated === 'string' ? token.$deprecated : ''
+  const msg =
+    typeof token.$deprecated === 'string' ? escapeStringLiteral(token.$deprecated, 'kotlin') : ''
   if (msg) {
-    return `@Deprecated(message = "${sanitizeText(msg, 'kotlin')}")`
+    return `@Deprecated(message = "${msg}")`
   }
   return '@Deprecated'
 }

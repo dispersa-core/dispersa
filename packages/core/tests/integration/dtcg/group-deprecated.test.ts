@@ -7,17 +7,15 @@
  */
 
 /**
- * @fileoverview Group-level `$deprecated` propagation through the public API (#83)
+ * @fileoverview Group-level `$deprecated` propagation through the public API
  *
  * DTCG 2025.10 §6.3.1: a group's `$deprecated` "extends to all child tokens within the group
  * unless explicitly overridden" (`false` = "NOT deprecated (may override parent group
  * defaults)"). §6.4.3: `$extends` inherits "all tokens and properties" of the target group.
- *
- * `TokenParser.flatten` threads `$type` through nested groups but never `$deprecated`, so every
- * test marked RED below fails on the current code while the guard tests (GREEN) pin behaviour
- * that is already correct and must survive the fix.
  */
 
+import prettier from 'prettier'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 import { android, build, css, ios, js, json, lint, resolveTokens, tailwind } from '../../../src'
@@ -482,6 +480,32 @@ describe('group $deprecated propagation (#83, DTCG 2025.10 §6.3.1)', () => {
 
       expect(tokenAt(tokens, 'derived.revived').$deprecated).toBe(false)
     })
+
+    it('a copied subgroup inside an $extends target keeps its own `$deprecated` reason over the target and extending group', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          base: {
+            $type: 'color',
+            $deprecated: 'base reason',
+            brand: { $value: BLUE },
+            nested: {
+              $deprecated: 'nested reason',
+              accent: { $value: GREEN },
+            },
+          },
+          derived: {
+            $extends: '{base}',
+            $deprecated: 'derived reason',
+            extra: { $type: 'color', $value: RED },
+          },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'base.nested.accent').$deprecated).toBe('nested reason')
+      expect(tokenAt(tokens, 'derived.brand').$deprecated).toBe('derived reason')
+      expect(tokenAt(tokens, 'derived.extra').$deprecated).toBe('derived reason')
+      expect(tokenAt(tokens, 'derived.nested.accent').$deprecated).toBe('nested reason')
+    })
   })
 
   describe('knock-on: no-deprecated-usage lint rule', () => {
@@ -516,6 +540,22 @@ describe('group $deprecated propagation (#83, DTCG 2025.10 §6.3.1)', () => {
       expect(result.issues[0]).toMatchObject({ tokenName: 'button' })
       expect(result.issues[0]!.message).toContain('legacy.brand')
       expect(result.issues[0]!.message).toContain('Use semantic')
+    })
+
+    it('reports a reference to a token deprecated with an empty string', async () => {
+      const resolver = inlineResolver({
+        legacy: { $type: 'color', $deprecated: '', brand: { $value: BLUE } },
+        button: { $type: 'color', $value: '{legacy.brand}' },
+      })
+      const tokens = await resolveTokens(resolver)
+      expect(tokenAt(tokens, 'legacy.brand').$deprecated).toBe('')
+
+      const result = await lint({
+        ...lintOptions,
+        resolver,
+      })
+
+      expect(result.issues.map((issue) => issue.tokenName)).toEqual(['button'])
     })
   })
 
@@ -606,6 +646,125 @@ describe('group $deprecated propagation (#83, DTCG 2025.10 §6.3.1)', () => {
         })
 
         expect(content).toContain(marker)
+      })
+    })
+
+    describe('output boundary escaping for group `$deprecated` reasons', () => {
+      it('preserves the original reason verbatim on resolved tokens and JSON metadata', async () => {
+        const reason = 'Use "semantic" /* note */\nSee $docs'
+        const source = { legacy: { $type: 'color', $deprecated: reason, brand: { $value: BLUE } } }
+
+        const tokens = await resolveTokens(inlineResolver(source))
+        expect(tokenAt(tokens, 'legacy.brand').$deprecated).toBe(reason)
+
+        const jsonContent = await render(
+          json({
+            name: 'out',
+            file: 'tokens.json',
+            preset: 'standalone',
+            structure: 'flat',
+            includeMetadata: true,
+          }),
+          source,
+        )
+        const parsed = JSON.parse(jsonContent) as Record<string, { $deprecated?: unknown }>
+        expect(parsed['legacy.brand']?.$deprecated).toBe(reason)
+      })
+
+      it('Swift escapes quotes in the deprecation message literal', async () => {
+        const content = await render(
+          ios({ name: 'out', file: 'Tokens.swift', preset: 'standalone' }),
+          {
+            legacy: {
+              $type: 'number',
+              $deprecated: 'Use "semantic" instead',
+              size: { $value: 4 },
+            },
+          },
+        )
+
+        expect(content).not.toContain('message: "Use "semantic" instead"')
+        expect(content).toContain(String.raw`message: "Use \"semantic\" instead"`)
+      })
+
+      it('Kotlin escapes quotes and template sigils in the deprecation message literal', async () => {
+        const content = await render(
+          android({
+            name: 'out',
+            file: 'Tokens.kt',
+            preset: 'standalone',
+            packageName: 'com.example',
+          }),
+          {
+            legacy: {
+              $type: 'number',
+              $deprecated: 'Use "semantic" ($value) instead',
+              size: { $value: 4 },
+            },
+          },
+        )
+
+        expect(content).not.toContain('message = "Use "semantic"')
+        expect(content).toContain(String.raw`message = "Use \"semantic\" (\$value) instead"`)
+      })
+
+      it('JavaScript flattens multiline deprecation reasons into valid JS', async () => {
+        const content = await render(
+          js({ name: 'out', file: 'tokens.js', preset: 'standalone', structure: 'flat' }),
+          {
+            legacy: {
+              $type: 'number',
+              $deprecated: 'Use semantic tokens.\nSee the migration guide.',
+              size: { $value: 4 },
+            },
+          },
+        )
+
+        const sourceFile = ts.createSourceFile(
+          'tokens.js',
+          content,
+          ts.ScriptTarget.ESNext,
+          true,
+          ts.ScriptKind.JS,
+        )
+        const diagnostics = (
+          sourceFile as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] }
+        ).parseDiagnostics
+        expect(diagnostics.map((d) => d.messageText)).toEqual([])
+      })
+
+      it('CSS escapes comment terminators in deprecation reasons to produce valid CSS', async () => {
+        const content = await render(
+          css({ name: 'out', file: 'tokens.css', preset: 'standalone' }),
+          {
+            legacy: {
+              $type: 'number',
+              $deprecated: 'Use normal /* comment */ notation instead.',
+              size: { $value: 4 },
+            },
+          },
+        )
+
+        await expect(prettier.format(content, { parser: 'css' })).resolves.toContain(
+          '--legacy-size: 4',
+        )
+      })
+
+      it('Tailwind escapes comment terminators in deprecation reasons to produce valid CSS', async () => {
+        const content = await render(
+          tailwind({ name: 'out', file: 'theme.css', preset: 'standalone' }),
+          {
+            legacy: {
+              $type: 'color',
+              $deprecated: 'Use normal /* comment */ notation instead.',
+              brand: { $value: BLUE },
+            },
+          },
+        )
+
+        await expect(prettier.format(content, { parser: 'css' })).resolves.toContain(
+          '--color-legacy-brand:',
+        )
       })
     })
   })
