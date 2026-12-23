@@ -1,4 +1,10 @@
-# Dispersa
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/dispersa-lockup-on-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/brand/dispersa-lockup.svg" />
+    <img alt="Dispersa" src="assets/brand/dispersa-lockup.svg" width="320" />
+  </picture>
+</h1>
 
 A TypeScript build system for processing [DTCG 2025.10](https://www.designtokens.org/) design tokens. Dispersa loads resolver documents, resolves references and modifiers, applies filters and transforms, then renders output to CSS, JSON, JS/TS or custom modules.
 
