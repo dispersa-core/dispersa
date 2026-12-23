@@ -1,8 +1,8 @@
 /* ============================================================
  * Dispersa — Custom Starlight Theme
  *
- * Design language: prism / dispersion metaphor
- * Violet accent (max spectral bend) + spectral gradient motif
+ * Design language: swatch fan deck (v2.0 brand)
+ * Magenta accent (#D41F6B family) + magenta→amber ramp motif
  * ============================================================ */
 
 /* ----------------------------------------------------------
@@ -10,24 +10,24 @@
  * ---------------------------------------------------------- */
 
 :root {
-  /* Accent — violet */
-  --sl-color-accent-low: hsl(272, 45%, 18%);
-  --sl-color-accent: hsl(272, 80%, 65%);
-  --sl-color-accent-high: hsl(272, 80%, 85%);
+  /* Accent — magenta (fan-1 #D41F6B family, tuned for dark-mode contrast) */
+  --sl-color-accent-low: hsl(335, 55%, 16%);
+  --sl-color-accent: hsl(340, 82%, 62%);
+  --sl-color-accent-high: hsl(342, 92%, 82%);
 
-  /* Gray scale — cool violet-tinted neutrals */
+  /* Gray scale — ink-aligned cool neutrals (#16161D hue 240) */
   --sl-color-white: hsl(0, 0%, 100%);
-  --sl-color-gray-1: hsl(260, 12%, 93%);
-  --sl-color-gray-2: hsl(260, 6%, 75%);
-  --sl-color-gray-3: hsl(260, 5%, 54%);
-  --sl-color-gray-4: hsl(260, 6%, 35%);
-  --sl-color-gray-5: hsl(260, 10%, 21%);
-  --sl-color-gray-6: hsl(260, 14%, 14%);
-  --sl-color-black: hsl(260, 18%, 8%);
+  --sl-color-gray-1: hsl(240, 10%, 93%);
+  --sl-color-gray-2: hsl(240, 6%, 75%);
+  --sl-color-gray-3: hsl(240, 5%, 54%);
+  --sl-color-gray-4: hsl(240, 6%, 35%);
+  --sl-color-gray-5: hsl(240, 10%, 21%);
+  --sl-color-gray-6: hsl(240, 14%, 13%);
+  --sl-color-black: hsl(240, 14%, 9%);
 
   /* Semantic hue shifts */
-  --sl-hue-blue: 240;
-  --sl-hue-purple: 272;
+  --sl-hue-blue: 220;
+  --sl-hue-purple: 335;
 
   /* Typography */
   --sl-font: 'Inter Variable', Inter, var(--sl-font-system);
@@ -36,31 +36,23 @@
   /* Layout */
   --sl-content-width: 48rem;
 
-  /* Shadows — violet-tinted, diffused */
-  --sl-shadow-sm: 0px 1px 2px hsla(272, 40%, 4%, 0.25), 0px 1px 1px hsla(272, 40%, 4%, 0.15);
+  /* Shadows — neutral ink-tinted, diffused */
+  --sl-shadow-sm: 0px 1px 2px hsla(240, 20%, 4%, 0.25), 0px 1px 1px hsla(240, 20%, 4%, 0.15);
   --sl-shadow-md:
-    0px 8px 6px hsla(272, 40%, 4%, 0.08), 0px 4px 3px hsla(272, 40%, 4%, 0.12),
-    0px 2px 1px hsla(272, 40%, 4%, 0.2);
+    0px 8px 6px hsla(240, 20%, 4%, 0.08), 0px 4px 3px hsla(240, 20%, 4%, 0.12),
+    0px 2px 1px hsla(240, 20%, 4%, 0.2);
   --sl-shadow-lg:
-    0px 20px 12px hsla(272, 40%, 4%, 0.06), 0px 10px 6px hsla(272, 40%, 4%, 0.15),
-    0px 4px 4px hsla(272, 40%, 4%, 0.3);
+    0px 20px 12px hsla(240, 20%, 4%, 0.06), 0px 10px 6px hsla(240, 20%, 4%, 0.15),
+    0px 4px 4px hsla(240, 20%, 4%, 0.3);
 
-  /* Spectral gradient — signature motif */
-  --dispersa-spectrum: linear-gradient(
-    90deg,
-    hsl(272, 80%, 65%),
-    hsl(220, 80%, 60%),
-    hsl(180, 75%, 50%),
-    hsl(140, 70%, 50%),
-    hsl(50, 90%, 55%),
-    hsl(0, 80%, 60%)
-  );
+  /* Brand ramp — fan-deck magenta → coral → orange → amber */
+  --dispersa-spectrum: linear-gradient(90deg, #d41f6b, #ec4a58, #f57a42, #f5a524);
 
   /* Syntax highlighting — component code blocks */
-  --dispersa-syntax-key: hsl(272, 80%, 82%);
+  --dispersa-syntax-key: hsl(342, 90%, 80%);
   --dispersa-syntax-string: hsl(35, 85%, 70%);
   --dispersa-syntax-number: hsl(175, 60%, 60%);
-  --dispersa-syntax-punct: hsl(260, 8%, 55%);
+  --dispersa-syntax-punct: hsl(240, 8%, 55%);
   --dispersa-syntax-bg: color-mix(in srgb, var(--sl-color-black) 30%, transparent);
 }
 
@@ -69,36 +61,36 @@
  * ---------------------------------------------------------- */
 
 :root[data-theme='light'] {
-  /* Accent — deeper violet for readability on white */
-  --sl-color-accent-high: hsl(272, 70%, 30%);
-  --sl-color-accent: hsl(272, 75%, 50%);
-  --sl-color-accent-low: hsl(272, 80%, 93%);
+  /* Accent — deeper magenta for ≥ 4.5:1 readability on white & gray-6 */
+  --sl-color-accent-high: hsl(335, 78%, 28%);
+  --sl-color-accent: hsl(335, 78%, 42%);
+  --sl-color-accent-low: hsl(338, 80%, 94%);
 
-  /* Gray scale — inverted, violet-tinted */
-  --sl-color-white: hsl(260, 18%, 8%);
-  --sl-color-gray-1: hsl(260, 14%, 14%);
-  --sl-color-gray-2: hsl(260, 10%, 21%);
-  --sl-color-gray-3: hsl(260, 6%, 35%);
-  --sl-color-gray-4: hsl(260, 5%, 54%);
-  --sl-color-gray-5: hsl(260, 6%, 75%);
-  --sl-color-gray-6: hsl(260, 12%, 93%);
-  --sl-color-gray-7: hsl(260, 15%, 97%);
+  /* Gray scale — inverted, ink-aligned neutrals */
+  --sl-color-white: hsl(240, 14%, 10%);
+  --sl-color-gray-1: hsl(240, 14%, 14%);
+  --sl-color-gray-2: hsl(240, 10%, 21%);
+  --sl-color-gray-3: hsl(240, 6%, 35%);
+  --sl-color-gray-4: hsl(240, 5%, 54%);
+  --sl-color-gray-5: hsl(240, 6%, 75%);
+  --sl-color-gray-6: hsl(240, 12%, 93%);
+  --sl-color-gray-7: hsl(240, 14%, 97%);
   --sl-color-black: hsl(0, 0%, 100%);
 
-  /* Shadows — light, mostly neutral */
-  --sl-shadow-sm: 0px 1px 2px hsla(260, 20%, 50%, 0.06), 0px 1px 1px hsla(260, 20%, 50%, 0.04);
+  /* Shadows — light, neutral ink */
+  --sl-shadow-sm: 0px 1px 2px hsla(240, 14%, 10%, 0.06), 0px 1px 1px hsla(240, 14%, 10%, 0.04);
   --sl-shadow-md:
-    0px 8px 6px hsla(260, 20%, 50%, 0.04), 0px 4px 3px hsla(260, 20%, 50%, 0.06),
-    0px 2px 1px hsla(260, 20%, 50%, 0.08);
+    0px 8px 6px hsla(240, 14%, 10%, 0.04), 0px 4px 3px hsla(240, 14%, 10%, 0.06),
+    0px 2px 1px hsla(240, 14%, 10%, 0.08);
   --sl-shadow-lg:
-    0px 20px 12px hsla(260, 20%, 50%, 0.03), 0px 10px 6px hsla(260, 20%, 50%, 0.06),
-    0px 4px 4px hsla(260, 20%, 50%, 0.12);
+    0px 20px 12px hsla(240, 14%, 10%, 0.03), 0px 10px 6px hsla(240, 14%, 10%, 0.06),
+    0px 4px 4px hsla(240, 14%, 10%, 0.12);
 
   /* Syntax highlighting — light mode overrides */
-  --dispersa-syntax-key: hsl(272, 60%, 40%);
+  --dispersa-syntax-key: hsl(335, 72%, 38%);
   --dispersa-syntax-string: hsl(25, 65%, 38%);
   --dispersa-syntax-number: hsl(175, 50%, 30%);
-  --dispersa-syntax-punct: hsl(260, 8%, 42%);
+  --dispersa-syntax-punct: hsl(240, 8%, 42%);
   --dispersa-syntax-bg: color-mix(in srgb, var(--sl-color-black) 6%, transparent);
 }
 
@@ -182,11 +174,11 @@ hr {
 }
 
 /* ----------------------------------------------------------
- * 10. Hero demo — spectral arrow (SVG)
+ * 10. Hero demo — brand arrow (SVG)
  * ---------------------------------------------------------- */
 
 .dispersa-hero-arrow-path {
-  filter: drop-shadow(0 0 4px hsla(272, 80%, 65%, 0.4));
+  filter: drop-shadow(0 0 4px hsla(335, 74%, 48%, 0.4));
 }
 
 /* ----------------------------------------------------------

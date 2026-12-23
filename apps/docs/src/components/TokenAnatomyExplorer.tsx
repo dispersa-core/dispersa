@@ -93,10 +93,10 @@ const s = {
     fontFamily: 'var(--sl-font-mono, monospace)',
     fontSize: 13,
     fontWeight: 600,
-    color: 'var(--sl-color-accent-high, #c4b5fd)',
+    color: 'var(--sl-color-accent-high, #fba7c0)',
     padding: '2px 8px',
     borderRadius: 4,
-    background: 'var(--sl-color-accent-low, rgba(124,58,237,0.1))',
+    background: 'var(--sl-color-accent-low, rgba(212, 31, 107, 0.12))',
   } satisfies CSSProperties,
 
   breadcrumbSep: {
@@ -125,7 +125,7 @@ const s = {
     gap: 0,
     borderBottom: '1px solid var(--sl-color-gray-5, #2a2a3e)',
     transition: 'background 0.15s ease',
-    background: highlighted ? 'var(--sl-color-accent-low, rgba(124,58,237,0.08))' : 'transparent',
+    background: highlighted ? 'var(--sl-color-accent-low, rgba(212, 31, 107, 0.1))' : 'transparent',
     cursor: 'default',
     marginTop: 0,
   }),
@@ -150,7 +150,7 @@ const s = {
     fontFamily: 'var(--sl-font-mono, monospace)',
     fontSize: 13,
     fontWeight: 600,
-    color: 'var(--sl-color-accent-high, #c4b5fd)',
+    color: 'var(--sl-color-accent-high, #fba7c0)',
   } satisfies CSSProperties,
 
   badge: (variant: 'required' | 'inherited' | 'optional'): CSSProperties => {

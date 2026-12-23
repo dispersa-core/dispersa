@@ -33,8 +33,8 @@ const COLOR = {
   surface: 'var(--sl-color-gray-6, #1e1e2e)',
   cardBg: 'var(--sl-color-bg-inline-code, #2a2d3a)',
   border: 'var(--sl-color-hairline-light, rgba(255,255,255,0.08))',
-  accent: 'var(--sl-color-accent, hsl(272, 80%, 65%))',
-  accentHigh: 'var(--sl-color-accent-high, hsl(272, 80%, 85%))',
+  accent: 'var(--sl-color-accent, hsl(340, 82%, 62%))',
+  accentHigh: 'var(--sl-color-accent-high, hsl(342, 92%, 82%))',
   jsonKey: 'var(--dispersa-syntax-key)',
   jsonString: 'var(--dispersa-syntax-string)',
   jsonNumber: 'var(--dispersa-syntax-number)',
@@ -319,7 +319,7 @@ const COMPOSITE_TYPES: TokenType[] = [
           width: '80%',
           height: '55%',
           borderRadius: 8,
-          border: '2px solid var(--sl-color-accent, #7c3aed)',
+          border: '2px solid var(--sl-color-accent, #d41f6b)',
           margin: 'auto',
         }}
       />
@@ -578,7 +578,8 @@ const sectionStyle: CSSProperties = {
 
 const sectionHeaderStyle: CSSProperties = {
   borderTop: '2px solid transparent',
-  borderImage: 'var(--dispersa-spectrum, linear-gradient(90deg, #7c3aed, #3b82f6, #06b6d4)) 1',
+  borderImage:
+    'var(--dispersa-spectrum, linear-gradient(90deg, #d41f6b, #ec4a58, #f57a42, #f5a524)) 1',
   paddingTop: 12,
   marginBottom: 16,
 }

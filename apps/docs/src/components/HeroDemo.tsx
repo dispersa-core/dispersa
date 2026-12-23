@@ -427,7 +427,7 @@ function SpectralArrow({ vertical }: { vertical?: boolean }) {
           <path
             className="dispersa-hero-arrow-path"
             d="M0.158447 9.25C33.7106 -1.9604 52.1387 -2.50431 84.1584 9.25L78.9623 0.25M84.1584 9.25L75.1584 14.4462"
-            stroke="#a855f7"
+            stroke="var(--sl-color-accent)"
             strokeWidth={2}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -456,7 +456,7 @@ function SpectralArrow({ vertical }: { vertical?: boolean }) {
         <path
           className="dispersa-hero-arrow-path"
           d="M0.158447 9.25C33.7106 -1.9604 52.1387 -2.50431 84.1584 9.25L78.9623 0.25M84.1584 9.25L75.1584 14.4462"
-          stroke="#a855f7"
+          stroke="var(--sl-color-accent)"
           strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
