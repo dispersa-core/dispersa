@@ -4,12 +4,12 @@ import react from '@astrojs/react'
 import starlight from '@astrojs/starlight'
 import { defineConfig } from 'astro/config'
 
-import cloudflare from '@astrojs/cloudflare';
+import cloudflare from '@astrojs/cloudflare'
 
 // https://astro.build/config
 export default defineConfig({
   adapter: cloudflare(),
-  site: "https://dispersa.dev", 
+  site: 'https://dispersa.dev',
   integrations: [
     starlight({
       title: 'Dispersa',
@@ -26,7 +26,10 @@ export default defineConfig({
         { tag: 'meta', attrs: { property: 'og:type', content: 'website' } },
         { tag: 'meta', attrs: { property: 'og:site_name', content: 'Dispersa' } },
         { tag: 'meta', attrs: { property: 'og:locale', content: 'en_US' } },
-        { tag: 'meta', attrs: { property: 'og:image', content: 'https://dispersa.dev/og-image.png' } },
+        {
+          tag: 'meta',
+          attrs: { property: 'og:image', content: 'https://dispersa.dev/og-image.png' },
+        },
         { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
         { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
         {
