@@ -5,7 +5,7 @@
  * Follows JSON Schema $ref semantics for deep merging and extension resolution.
  */
 
-import { JsonPointer } from 'json-ptr'
+import { JsonPointer, encodePointer } from 'json-ptr'
 
 import { ValidationError } from '@shared/errors/index'
 import { isTokenLike } from '@shared/utils/token-utils'
@@ -18,7 +18,7 @@ export class GroupExtensionResolver {
    * Returns a new collection with all group extensions resolved
    */
   resolveExtensions(collection: TokenCollection): TokenCollection {
-    return this.resolveGroup(collection as TokenGroup, [], collection, new Set()) as TokenCollection
+    return this.resolveGroup(collection as TokenGroup, [], collection, new Map()) as TokenCollection
   }
 
   /**
@@ -26,19 +26,20 @@ export class GroupExtensionResolver {
    * @param group The group to resolve
    * @param path Current path in the hierarchy (for error messages)
    * @param collection The full token collection (for resolving references)
-   * @param visited Set of visited paths (for circular reference detection)
+   * @param visited Active group paths keyed by JSON Pointer (for circular reference detection)
    */
   private resolveGroup(
     group: TokenGroup,
     path: string[],
     collection: TokenCollection,
-    visited: Set<string>,
+    visited: Map<string, string>,
   ): TokenGroup {
+    const groupKey = encodePointer(path)
     const groupPath = path.length > 0 ? path.join('.') : '<root>'
 
     // Check for circular references
-    if (visited.has(groupPath)) {
-      const cycle = Array.from(visited).join(' → ') + ' → ' + groupPath
+    if (visited.has(groupKey)) {
+      const cycle = [...visited.values(), groupPath].join(' → ')
       throw new ValidationError(
         `Circular group extension detected: ${cycle}. ` +
           `Groups must not create circular inheritance chains (DTCG Section 6.4.4).`,
@@ -94,8 +95,7 @@ export class GroupExtensionResolver {
     }
 
     // Add current group to visited set for circular detection
-    const newVisited = new Set(visited)
-    newVisited.add(groupPath)
+    const newVisited = new Map(visited).set(groupKey, groupPath)
 
     // Recursively resolve the target group first
     const resolvedTarget = this.resolveGroup(target.group, targetParts, collection, newVisited)
@@ -114,7 +114,7 @@ export class GroupExtensionResolver {
     group: TokenGroup,
     path: string[],
     collection: TokenCollection,
-    visited: Set<string>,
+    visited: Map<string, string>,
   ): TokenGroup {
     const result: TokenGroup = { ...group }
 

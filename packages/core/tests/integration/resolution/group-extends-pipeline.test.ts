@@ -52,6 +52,95 @@ const tokenAt = <T extends Record<string, ResolvedToken>>(
   return tokens[name]!
 }
 
+describe('document root $extends', () => {
+  it('inherits from a group literally named <root>', async () => {
+    const tokens = await resolveTokens(
+      inlineResolver({
+        $extends: '{<root>}',
+        '<root>': { size: { $type: 'number', $value: 1 } },
+      }),
+    )
+
+    expect(tokens.size?.$value).toBe(1)
+  })
+
+  it('inherits $type from the base group at the root', async () => {
+    const tokens = await resolveTokens(
+      inlineResolver({
+        $extends: '{base}',
+        base: { $type: 'number', size: { $value: 1 } },
+      }),
+    )
+
+    expect(tokens['base.size']?.$type).toBe('number')
+    expect(tokens.size).toMatchObject({ $type: 'number', $value: 1 })
+  })
+
+  it('applies the same $extends rules at the root and inside a group', async () => {
+    const targets = {
+      'weights /~': {
+        $type: 'number',
+        regular: { $value: 400 },
+        override: { $value: 100 },
+        explicit: { $type: 'number', $value: 1 },
+        nested: { bold: { $value: 600 } },
+      },
+      a: { $extends: '{b}' },
+      b: { $extends: '{a}' },
+      scalar: { $description: 'not a group' },
+      token: { $type: 'number', $value: 1 },
+    }
+    const invalid = [
+      ['{missing}', /Cannot find target group "missing"/],
+      ['#/scalar/$description', /Target "scalar\.\$description" is not a group/],
+      ['{token}', /Target "token" is a token, not a group/],
+    ] as const
+
+    for (const placement of ['nested', 'root'] as const) {
+      const resolve = (group: Record<string, unknown>, extra: Record<string, unknown>) =>
+        resolveTokens(
+          inlineResolver(
+            placement === 'root' ? { ...group, ...extra } : { derived: group, ...extra },
+          ),
+        )
+
+      for (const [$extends, message] of invalid) {
+        await expect(resolve({ $extends }, targets), placement).rejects.toMatchObject({
+          name: 'ValidationError',
+          message: expect.stringMatching(message),
+        })
+      }
+
+      const groupName = placement === 'root' ? '<root>' : 'derived'
+      await expect(resolve({ $extends: '{a}' }, targets), placement).rejects.toMatchObject({
+        name: 'ValidationError',
+        message: expect.stringContaining(
+          `Circular group extension detected: ${groupName} → a → b → a`,
+        ),
+      })
+
+      const tokens = await resolve(
+        { $extends: '#/weights%20~1~0', $type: 'fontWeight', override: { $value: 500 } },
+        { 'weights /~': targets['weights /~'] },
+      )
+      const prefix = placement === 'root' ? '' : 'derived.'
+      expect(tokens[`${prefix}regular`], placement).toMatchObject({
+        $type: 'fontWeight',
+        $value: 400,
+      })
+      expect(tokens[`${prefix}override`], placement).toMatchObject({
+        $type: 'fontWeight',
+        $value: 500,
+      })
+      expect(tokens[`${prefix}explicit`], placement).toMatchObject({ $type: 'number', $value: 1 })
+      expect(tokens[`${prefix}nested.bold`], placement).toMatchObject({
+        $type: 'fontWeight',
+        $value: 600,
+      })
+    }
+  })
+})
+
 const reportedTokens = {
   baseButton: { $type: 'color', bg: { $value: BLUE }, text: { $value: BLUE } },
   primaryButton: { $extends: '{baseButton}', bg: { $type: 'color', $value: RED } },

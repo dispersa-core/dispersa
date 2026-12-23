@@ -47,6 +47,7 @@ export type PreprocessedStage = Omit<RawTokensStage, 'rawTokens'> & {
  */
 export type ExtensionsResolvedStage = Omit<PreprocessedStage, 'preprocessedTokens'> & {
   extensionResolvedTokens: InternalTokenDocument
+  rootExtended: boolean
 }
 
 /**
@@ -61,7 +62,10 @@ export type ReferenceResolvedStage = Omit<ExtensionsResolvedStage, 'extensionRes
 /**
  * Stage 7: Flattened tokens (after parsing and flattening)
  */
-export type FlattenedStage = Omit<ReferenceResolvedStage, 'referenceResolvedTokens'> & {
+export type FlattenedStage = Omit<
+  ReferenceResolvedStage,
+  'referenceResolvedTokens' | 'rootExtended'
+> & {
   flatTokens: InternalResolvedTokens
 }
 

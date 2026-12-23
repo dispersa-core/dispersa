@@ -208,8 +208,8 @@ export class TokenPipeline {
       stage.preprocessedTokens,
     ) as InternalTokenDocument
 
-    const { preprocessedTokens: _preprocessedTokens, ...rest } = stage
-    return { ...rest, extensionResolvedTokens }
+    const { preprocessedTokens, ...rest } = stage
+    return { ...rest, extensionResolvedTokens, rootExtended: preprocessedTokens.$extends != null }
   }
 
   /**
@@ -236,9 +236,8 @@ export class TokenPipeline {
    * Stage 6: Parse and flatten token structure
    */
   private flattenTokens(stage: ReferenceResolvedStage): FlattenedStage {
-    const flatTokens = this.tokenParser.flatten(stage.referenceResolvedTokens)
-
-    const { referenceResolvedTokens: _referenceResolvedTokens, ...rest } = stage
+    const { referenceResolvedTokens, rootExtended, ...rest } = stage
+    const flatTokens = this.tokenParser.flatten(referenceResolvedTokens, rootExtended)
     return { ...rest, flatTokens }
   }
 
