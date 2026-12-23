@@ -109,30 +109,17 @@ export class TokenParser {
    * collection of resolved tokens with fully qualified paths and names.
    *
    * @param tokens - Token collection or record to flatten
-   * @param parentPath - Parent path segments for nested tokens (default: [])
-   * @param inheritedType - Type inherited from parent group (optional)
+   * @param inheritRootType - Whether the document root participates in group type inheritance
    * @returns Flat collection of resolved tokens indexed by dotted path
    */
   flatten(
     tokens: TokenCollection | InternalTokenDocument | TokenGroup,
-    parentPath: string[] = [],
-    inheritedType?: TokenType,
+    inheritRootType = false,
   ): InternalResolvedTokens {
     const result: InternalResolvedTokens = {}
+    this.flattenGroup(tokens, [], undefined, result, inheritRootType)
 
-    for (const [key, value] of Object.entries(tokens)) {
-      this.processEntry({
-        key,
-        value,
-        parentPath,
-        inheritedType,
-        result,
-      })
-    }
-
-    // Check for case-sensitive name conflicts (DTCG SHOULD requirement)
-    // Only check at the root level to avoid checking on every recursive call
-    if (this.options.warnOnCaseSensitiveNames === true && parentPath.length === 0) {
+    if (this.options.warnOnCaseSensitiveNames === true) {
       this.checkCaseSensitiveNames(result)
     }
 
@@ -253,15 +240,16 @@ export class TokenParser {
   }
 
   private flattenGroup(
-    value: TokenGroup,
-    currentPath: string[],
+    group: TokenGroup,
+    path: string[],
     inheritedType: TokenType | undefined,
     result: InternalResolvedTokens,
+    inheritGroupType = true,
   ): void {
-    const groupType = (value as Record<string, unknown>).$type as TokenType | undefined
-    const typeToInherit = groupType ?? inheritedType
-    const flattened = this.flatten(value, currentPath, typeToInherit)
-    Object.assign(result, flattened)
+    const groupType = (inheritGroupType ? group.$type : undefined) ?? inheritedType
+    for (const [key, value] of Object.entries(group)) {
+      this.processEntry({ key, value, parentPath: path, inheritedType: groupType, result })
+    }
   }
 
   /**
