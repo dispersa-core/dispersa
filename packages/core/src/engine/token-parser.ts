@@ -109,15 +109,20 @@ export class TokenParser {
    * collection of resolved tokens with fully qualified paths and names.
    *
    * @param tokens - Token collection or record to flatten
-   * @param inheritRootType - Whether the document root participates in group type inheritance
+   * @param inheritRootProperties - Whether the document root participates in group property inheritance
    * @returns Flat collection of resolved tokens indexed by dotted path
    */
   flatten(
     tokens: TokenCollection | InternalTokenDocument | TokenGroup,
-    inheritRootType = false,
+    inheritRootProperties = false,
   ): InternalResolvedTokens {
     const result: InternalResolvedTokens = {}
-    this.flattenGroup(tokens, [], undefined, result, inheritRootType)
+    this.flattenGroup({
+      group: tokens,
+      path: [],
+      result,
+      inheritGroupProperties: inheritRootProperties,
+    })
 
     if (this.options.warnOnCaseSensitiveNames === true) {
       this.checkCaseSensitiveNames(result)
@@ -131,9 +136,10 @@ export class TokenParser {
     value: unknown
     parentPath: string[]
     inheritedType?: TokenType
+    inheritedDeprecated?: boolean | string
     result: InternalResolvedTokens
   }): void {
-    const { key, value, parentPath, inheritedType, result } = params
+    const { key, value, parentPath, inheritedType, inheritedDeprecated, result } = params
 
     if (this.looksLikeToken(value) && key.startsWith('$')) {
       // Only $root is allowed as a $ prefixed token name
@@ -152,14 +158,25 @@ export class TokenParser {
     }
 
     if (this.isToken(value)) {
-      const resolvedToken = this.buildResolvedToken(value, currentPath, inheritedType)
+      const resolvedToken = this.buildResolvedToken(
+        value,
+        currentPath,
+        inheritedType,
+        inheritedDeprecated,
+      )
       this.ensureTokenType(resolvedToken, currentPath)
       result[resolvedToken.name] = resolvedToken
       return
     }
 
     if (this.isTokenGroup(value)) {
-      this.flattenGroup(value, currentPath, inheritedType, result)
+      this.flattenGroup({
+        group: value,
+        path: currentPath,
+        inheritedType,
+        inheritedDeprecated,
+        result,
+      })
     }
   }
 
@@ -179,6 +196,7 @@ export class TokenParser {
     token: InternalToken,
     currentPath: string[],
     inheritedType?: TokenType,
+    inheritedDeprecated?: boolean | string,
   ): InternalResolvedToken {
     const resolvedType = token.$type ?? inheritedType
     this.validateResolvedToken({ ...token, $type: resolvedType }, currentPath)
@@ -193,6 +211,10 @@ export class TokenParser {
 
     if (resolvedToken.$type == null && inheritedType != null) {
       resolvedToken.$type = inheritedType
+    }
+
+    if (resolvedToken.$deprecated == null && inheritedDeprecated != null) {
+      resolvedToken.$deprecated = inheritedDeprecated
     }
 
     return resolvedToken
@@ -239,16 +261,34 @@ export class TokenParser {
     )
   }
 
-  private flattenGroup(
-    group: TokenGroup,
-    path: string[],
-    inheritedType: TokenType | undefined,
-    result: InternalResolvedTokens,
-    inheritGroupType = true,
-  ): void {
-    const groupType = (inheritGroupType ? group.$type : undefined) ?? inheritedType
+  private flattenGroup(params: {
+    group: TokenGroup
+    path: string[]
+    inheritedType?: TokenType
+    inheritedDeprecated?: boolean | string
+    result: InternalResolvedTokens
+    inheritGroupProperties?: boolean
+  }): void {
+    const {
+      group,
+      path,
+      inheritedType,
+      inheritedDeprecated,
+      result,
+      inheritGroupProperties = true,
+    } = params
+    const groupType = (inheritGroupProperties ? group.$type : undefined) ?? inheritedType
+    const groupDeprecated =
+      (inheritGroupProperties ? group.$deprecated : undefined) ?? inheritedDeprecated
     for (const [key, value] of Object.entries(group)) {
-      this.processEntry({ key, value, parentPath: path, inheritedType: groupType, result })
+      this.processEntry({
+        key,
+        value,
+        parentPath: path,
+        inheritedType: groupType,
+        inheritedDeprecated: groupDeprecated,
+        result,
+      })
     }
   }
 
