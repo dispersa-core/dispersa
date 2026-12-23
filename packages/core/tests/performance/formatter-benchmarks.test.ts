@@ -26,7 +26,7 @@ describe('Renderer Performance Benchmarks', () => {
     return tokens
   }
 
-  async function measureTime(fn: () => Promise<any>): Promise<number> {
+  async function measureTime(fn: () => unknown): Promise<number> {
     const start = performance.now()
     await fn()
     return performance.now() - start

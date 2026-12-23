@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { build, resolveAllPermutations, resolveTokens } from '../../src/dispersa'
 import { css, json } from '../../src/index'
 import type { ResolverDocument } from '../../src/resolution/types'
+import type { ResolvedToken } from '@shared/token-types'
 import { colorToHex, dimensionToRem } from '@processing/transforms'
 
 describe('In-Memory API E2E Tests', () => {
@@ -45,7 +46,7 @@ describe('In-Memory API E2E Tests', () => {
 
       expect(tokens).toBeDefined()
       expect(tokens['color.primary']).toBeDefined()
-      expect(tokens['color.primary'].$value).toEqual({
+      expect(tokens['color.primary']!.$value).toEqual({
         colorSpace: 'srgb',
         components: [0, 0.5, 1],
       })
@@ -102,11 +103,11 @@ describe('In-Memory API E2E Tests', () => {
       const lightTokens = await resolveTokens(resolver, { theme: 'light' })
       const darkTokens = await resolveTokens(resolver, { theme: 'dark' })
 
-      expect(lightTokens['color.background'].$value).toEqual({
+      expect(lightTokens['color.background']!.$value).toEqual({
         colorSpace: 'srgb',
         components: [1, 1, 1],
       })
-      expect(darkTokens['color.background'].$value).toEqual({
+      expect(darkTokens['color.background']!.$value).toEqual({
         colorSpace: 'srgb',
         components: [0.1, 0.1, 0.1],
       })
@@ -196,9 +197,7 @@ describe('In-Memory API E2E Tests', () => {
       }
 
       const permutations = await resolveAllPermutations(resolver)
-      const contexts = permutations.map(
-        (perm: { modifierInputs: { Theme: string } }) => perm.modifierInputs.Theme,
-      )
+      const contexts = permutations.map((perm) => perm.modifierInputs.Theme)
 
       expect(contexts).toContain('LightMode')
       expect(contexts).toContain('DarkMode')
@@ -354,7 +353,7 @@ describe('In-Memory API E2E Tests', () => {
       expect(result.success).toBe(true)
       expect(result.outputs).toHaveLength(1)
 
-      const bundledCss = result.outputs[0].content
+      const bundledCss = result.outputs[0]!.content
       expect(bundledCss).toContain(':root')
       expect(bundledCss).toContain('[data-theme="dark"]')
     })
@@ -449,10 +448,9 @@ describe('In-Memory API E2E Tests', () => {
       }
 
       const customDoubleTransform = {
-        name: 'custom/double',
-        matcher: (token) => token.$type === 'dimension',
-        transform: (token) => {
-          const dimValue = token.$value as { value: number; unit: string }
+        matcher: (token: ResolvedToken) => token.$type === 'dimension',
+        transform: (token: ResolvedToken) => {
+          const dimValue = token.$value as { value: number; unit: 'px' | 'rem' }
           return {
             ...token,
             $value: { value: dimValue.value * 2, unit: dimValue.unit },
@@ -477,7 +475,7 @@ describe('In-Memory API E2E Tests', () => {
 
       expect(result.success).toBe(true)
 
-      const parsed = JSON.parse(result.outputs[0].content)
+      const parsed = JSON.parse(result.outputs[0]!.content)
       expect(parsed['spacing.small'].value).toBe(8) // 4 * 2
       expect(parsed['spacing.medium'].value).toBe(16) // 8 * 2
       expect(parsed['spacing.large'].value).toBe(32) // 16 * 2

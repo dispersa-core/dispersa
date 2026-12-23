@@ -18,7 +18,7 @@ import {
 } from '../../src/dispersa'
 import { dispersaPlugin } from '../../src/lint'
 import { json } from '../../src/index'
-import type { LintIssue, LintResult } from '../../src/index'
+import type { LintIssue, LintResult, ResolvedTokens } from '../../src/index'
 import type { ResolverDocument } from '../../src/resolution/types'
 import {
   cleanupTempDir,
@@ -388,7 +388,7 @@ describe('Dispersa Functional API Contract', () => {
           name: 'spacing.small',
           originalValue: { value: 8, unit: 'px' },
         },
-      }
+      } satisfies ResolvedTokens
 
       await expect(
         generateTypes(tokens, '/tmp/test.d.ts', { moduleName: 'Test' }),
@@ -397,7 +397,7 @@ describe('Dispersa Functional API Contract', () => {
 
     it('should honor exportType, includeValues, and moduleName options', async () => {
       const tempDir = await createTempDir()
-      const tokens = {
+      const tokens: ResolvedTokens = {
         'color.brand': {
           $value: { colorSpace: 'srgb', components: [1, 0, 0] },
           $type: 'color',
@@ -422,7 +422,7 @@ describe('Dispersa Functional API Contract', () => {
 
     it('should not include value types by default', async () => {
       const tempDir = await createTempDir()
-      const tokens = {
+      const tokens: ResolvedTokens = {
         'color.brand': {
           $value: { colorSpace: 'srgb', components: [1, 0, 0] },
           $type: 'color',
@@ -448,7 +448,7 @@ describe('Dispersa Functional API Contract', () => {
 
     it('should return the rendered types without writing to the filesystem', async () => {
       const tempDir = await createTempDir()
-      const tokens = {
+      const tokens: ResolvedTokens = {
         'color.brand': {
           $value: { colorSpace: 'srgb', components: [1, 0, 0] },
           $type: 'color',
@@ -469,7 +469,7 @@ describe('Dispersa Functional API Contract', () => {
 
     it('should match what generateTypes writes to disk', async () => {
       const tempDir = await createTempDir()
-      const tokens = {
+      const tokens: ResolvedTokens = {
         'color.brand': {
           $value: { colorSpace: 'srgb', components: [1, 0, 0] },
           $type: 'color',
@@ -478,7 +478,7 @@ describe('Dispersa Functional API Contract', () => {
           originalValue: { colorSpace: 'srgb', components: [1, 0, 0] },
         },
       }
-      const options = { exportType: 'interface', includeValues: true, moduleName: 'X' }
+      const options = { exportType: 'interface' as const, includeValues: true, moduleName: 'X' }
 
       const rendered = renderTypes(tokens, options)
       await generateTypes(tokens, `${tempDir}/tokens.d.ts`, options)

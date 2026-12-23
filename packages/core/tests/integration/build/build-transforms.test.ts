@@ -1,13 +1,9 @@
 import { rm } from 'node:fs/promises'
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { build } from '../../../src/dispersa'
-import {
-    BuildConfig,
-    css,
-    json,
-} from '../../../src/index'
+import { BuildConfig, css, json, type Renderer, type Transform } from '../../../src/index'
 import { colorToHex, nameKebabCase } from '@processing/transforms'
 import { getFixturePath } from '../../utils/test-helpers'
 
@@ -92,8 +88,7 @@ describe('Build Transform Integration', () => {
 
   describe('Custom Transforms', () => {
     it('uses custom transform correctly', async () => {
-      const customDoubleTransform = {
-        name: 'test/double-value',
+      const customDoubleTransform: Transform = {
         matcher: (token) => token.$type === 'number',
         transform: (token) => ({
           ...token,
@@ -132,9 +127,14 @@ describe('Build Transform Integration', () => {
 
   describe('Custom Renderers', () => {
     it('uses custom renderer correctly', async () => {
-      const customRenderer = {
-        format: (tokens) => {
-          return `CUSTOM FORMAT: ${Object.keys(tokens).length} tokens`
+      const customRenderer: Renderer = {
+        format: (context) => {
+          const permutation = context.permutations[0]
+          if (!permutation) {
+            throw new Error('Expected at least one permutation')
+          }
+          const keys = Object.keys(permutation.tokens)
+          return `CUSTOM FORMAT: ${keys.length} tokens (${keys.join(', ')})`
         },
       }
 
@@ -156,6 +156,7 @@ describe('Build Transform Integration', () => {
       expect(result.success).toBe(true)
       expect(result.outputs[0]!.content).toContain('CUSTOM FORMAT')
       expect(result.outputs[0]!.content).toContain('tokens')
+      expect(result.outputs[0]!.content).toContain('font.lineHeight.tight')
     })
   })
 })

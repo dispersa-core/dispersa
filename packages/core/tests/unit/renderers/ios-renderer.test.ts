@@ -6,12 +6,12 @@ import { isOutputTree } from '@outputs'
 import { IosRenderer } from '@outputs/ios'
 import type { IosRendererOptions } from '@outputs/ios'
 import type { OutputConfig, RenderContext } from '@outputs/types'
-import type { ResolvedToken, ResolvedTokens } from '@shared/token-types'
+import type { ResolvedToken, ResolvedTokens, TokenType, TokenValue } from '@shared/token-types'
 
 const makeToken = (
   name: string,
-  value: unknown,
-  type?: string,
+  value: TokenValue,
+  type?: TokenType,
   description?: string,
 ): ResolvedToken => ({
   $value: value,
@@ -19,10 +19,11 @@ const makeToken = (
   $description: description,
   path: name.split('.'),
   name,
-  originalValue: value as string,
+  originalValue: value,
 })
 
 const mockResolver: ResolverDocument = {
+  version: '2025.10',
   resolutionOrder: [],
 }
 

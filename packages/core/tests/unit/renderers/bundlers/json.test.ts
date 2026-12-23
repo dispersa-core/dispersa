@@ -1,17 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import type { ResolverDocument } from '../../../../src/resolution/types'
-import type { ResolvedTokens } from '@shared/token-types'
+import type { InternalResolvedTokens, ResolvedTokens } from '@shared/token-types'
 import type { BundleDataItem } from '@outputs/json/presets/types'
 import { bundleAsJson } from '@outputs/json/presets/bundle'
 
 describe('JSON Bundler', () => {
   const mockResolver: ResolverDocument = {
+    version: '2025.10',
     modifiers: {
       theme: {
         contexts: {
-          light: { tokens: {} },
-          dark: { tokens: {} },
+          light: [],
+          dark: [],
         },
         default: 'light',
       },
@@ -20,7 +21,7 @@ describe('JSON Bundler', () => {
     resolutionOrder: [],
   }
 
-  const mockTokens: ResolvedTokens = {
+  const mockTokens: InternalResolvedTokens = {
     'color.red': {
       $value: { colorSpace: 'srgb', components: [1, 0, 0] },
       $type: 'color',

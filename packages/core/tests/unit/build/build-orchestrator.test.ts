@@ -10,6 +10,7 @@ import type { BuildConfig } from '@engine/types'
 import type { ResolverDocument } from '../../../src/resolution/types'
 import { ReferenceResolver, ResolutionEngine } from '../../../src/resolution'
 import type { PermutationData } from '@outputs/types'
+import type { InternalResolvedTokens } from '@shared/token-types'
 
 describe('BuildOrchestrator', () => {
   let orchestrator: BuildOrchestrator
@@ -21,7 +22,7 @@ describe('BuildOrchestrator', () => {
   beforeEach(() => {
     vi.clearAllMocks()
 
-    const mockTokens = {
+    const mockTokens: InternalResolvedTokens = {
       'color.primary': {
         $value: { colorSpace: 'srgb', components: [0, 0.27, 0.55] },
         $type: 'color',
@@ -156,7 +157,7 @@ describe('BuildOrchestrator', () => {
       await orchestrator.build(mockResolverDoc, '/build', config)
 
       expect(pipeline.resolve).toHaveBeenCalled()
-      const callArgs = vi.mocked(pipeline.resolve).mock.calls[0]
+      const callArgs = vi.mocked(pipeline.resolve).mock.calls[0]!
       expect(callArgs[0]).toBe(mockResolverDoc)
       expect(callArgs[1]).toEqual({ theme: 'light' })
     })
@@ -188,16 +189,22 @@ describe('BuildOrchestrator', () => {
 
     it('should throw error for renderer without format()', async () => {
       const invalidRenderer = { name: 'invalid' }
-      // @ts-expect-error - intentional invalid renderer for error handling test
       const config: BuildConfig = {
-        outputs: [{ name: 'test', renderer: invalidRenderer, file: 'out.css' }],
+        outputs: [
+          {
+            name: 'test',
+            // @ts-expect-error - intentional invalid renderer for error handling test
+            renderer: invalidRenderer,
+            file: 'out.css',
+          },
+        ],
       }
 
       const result = await orchestrator.build(mockResolverDoc, '/build', config)
 
       expect(result.success).toBe(false)
       expect(result.errors).toBeDefined()
-      expect(result.errors![0].message).toContain('does not implement format()')
+      expect(result.errors![0]!.message).toContain('does not implement format()')
     })
   })
 
@@ -240,8 +247,8 @@ describe('BuildOrchestrator', () => {
 
       const result = await orchestrator.build(mockResolverDoc, '/build', mockConfig)
 
-      expect(result.errors![0].message).toContain('test')
-      expect(result.errors![0].message).toContain('Test error')
+      expect(result.errors![0]!.message).toContain('test')
+      expect(result.errors![0]!.message).toContain('Test error')
     })
 
     it('should handle resolver loading errors', async () => {
@@ -274,8 +281,8 @@ describe('BuildOrchestrator', () => {
     it('should include all output outputs', async () => {
       const config = {
         outputs: [
-          { name: 'css', renderer: mockConfig.outputs[0].renderer, file: 'out.css' },
-          { name: 'json', renderer: mockConfig.outputs[0].renderer, file: 'out.json' },
+          { name: 'css', renderer: mockConfig.outputs[0]!.renderer, file: 'out.css' },
+          { name: 'json', renderer: mockConfig.outputs[0]!.renderer, file: 'out.json' },
         ],
       }
 
@@ -297,8 +304,8 @@ describe('BuildOrchestrator', () => {
 
       const config = {
         outputs: [
-          { name: 'p1', renderer: mockConfig.outputs[0].renderer, file: 'p1.css' },
-          { name: 'p2', renderer: mockConfig.outputs[0].renderer, file: 'p2.css' },
+          { name: 'p1', renderer: mockConfig.outputs[0]!.renderer, file: 'p1.css' },
+          { name: 'p2', renderer: mockConfig.outputs[0]!.renderer, file: 'p2.css' },
         ],
       }
 
@@ -314,7 +321,7 @@ describe('BuildOrchestrator', () => {
       await orchestrator.build('./resolver.json', '/build', mockConfig)
 
       expect(pipeline.resolveAllPermutations).toHaveBeenCalled()
-      const callArgs = vi.mocked(pipeline.resolveAllPermutations).mock.calls[0]
+      const callArgs = vi.mocked(pipeline.resolveAllPermutations).mock.calls[0]!
       expect(callArgs[0]).toBe('./resolver.json')
     })
 
@@ -322,7 +329,7 @@ describe('BuildOrchestrator', () => {
       await orchestrator.build(mockResolverDoc, '/build', mockConfig)
 
       expect(pipeline.resolveAllPermutations).toHaveBeenCalled()
-      const callArgs = vi.mocked(pipeline.resolveAllPermutations).mock.calls[0]
+      const callArgs = vi.mocked(pipeline.resolveAllPermutations).mock.calls[0]!
       expect(callArgs[0]).toBe(mockResolverDoc)
     })
 

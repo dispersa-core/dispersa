@@ -13,20 +13,9 @@ const srgb = (r: number, g: number, b: number) => ({
 
 describe('TokenPipeline', () => {
   let pipeline: TokenPipeline
-  let mockResolverDoc: ResolverDocument
 
   beforeEach(() => {
     vi.clearAllMocks()
-
-    mockResolverDoc = {
-      version: '2025.10',
-      sets: {
-        base: {
-          sources: [{ color: { primary: { $value: { colorSpace: 'srgb', components: [0, 0.27, 0.55] }, $type: 'color' } } }],
-        },
-      },
-      resolutionOrder: [{ $ref: '#/sets/base' }],
-    }
   })
 
   describe('Constructor', () => {
@@ -36,7 +25,7 @@ describe('TokenPipeline', () => {
     })
 
     it('should accept custom options', () => {
-      pipeline = new TokenPipeline({ validate: false })
+      pipeline = new TokenPipeline({ validation: { mode: 'off' } })
       expect(pipeline).toBeInstanceOf(TokenPipeline)
     })
 
@@ -47,9 +36,9 @@ describe('TokenPipeline', () => {
   })
 
   describe('Configuration', () => {
-    it('should respect validate option', () => {
-      const validatedPipeline = new TokenPipeline({ validate: true })
-      const unvalidatedPipeline = new TokenPipeline({ validate: false })
+    it('should respect validation option', () => {
+      const validatedPipeline = new TokenPipeline({ validation: { mode: 'error' } })
+      const unvalidatedPipeline = new TokenPipeline({ validation: { mode: 'off' } })
 
       expect(validatedPipeline).toBeDefined()
       expect(unvalidatedPipeline).toBeDefined()
@@ -102,15 +91,15 @@ describe('TokenPipeline', () => {
 
   describe('Instance Isolation', () => {
     it('should create independent instances', () => {
-      const pipeline1 = new TokenPipeline({ validate: true })
-      const pipeline2 = new TokenPipeline({ validate: false })
+      const pipeline1 = new TokenPipeline({ validation: { mode: 'error' } })
+      const pipeline2 = new TokenPipeline({ validation: { mode: 'off' } })
 
       expect(pipeline1).not.toBe(pipeline2)
     })
 
     it('should maintain instance-level options', () => {
-      const validatedPipeline = new TokenPipeline({ validate: true })
-      const unvalidatedPipeline = new TokenPipeline({ validate: false })
+      const validatedPipeline = new TokenPipeline({ validation: { mode: 'error' } })
+      const unvalidatedPipeline = new TokenPipeline({ validation: { mode: 'off' } })
 
       // Both should be functional independently
       expect(validatedPipeline).toBeDefined()
@@ -147,9 +136,9 @@ describe('TokenPipeline', () => {
 
       expect(tokens).toHaveProperty('color.action.brand')
       expect(tokens).not.toHaveProperty('color.action.brand.$root')
-      expect(tokens['color.action.brand'].path).toEqual(['color', 'action', 'brand'])
-      expect(tokens['color.action.brand'].name).toBe('color.action.brand')
-      expect(tokens['color.action.brand'].$value).toEqual(srgb(0, 0.4, 0.8))
+      expect(tokens['color.action.brand']!.path).toEqual(['color', 'action', 'brand'])
+      expect(tokens['color.action.brand']!.name).toBe('color.action.brand')
+      expect(tokens['color.action.brand']!.$value).toEqual(srgb(0, 0.4, 0.8))
     })
 
     it('should leave sibling tokens unchanged', async () => {
@@ -179,13 +168,13 @@ describe('TokenPipeline', () => {
       const { tokens } = await pipeline.resolve(resolver, {})
 
       expect(tokens).toHaveProperty('color.action.brand.hover')
-      expect(tokens['color.action.brand.hover'].path).toEqual([
+      expect(tokens['color.action.brand.hover']!.path).toEqual([
         'color',
         'action',
         'brand',
         'hover',
       ])
-      expect(tokens['color.action.brand.hover'].$value).toEqual(srgb(0, 0.3, 0.7))
+      expect(tokens['color.action.brand.hover']!.$value).toEqual(srgb(0, 0.3, 0.7))
     })
 
     it('should strip $root from multiple groups', async () => {
@@ -251,7 +240,7 @@ describe('TokenPipeline', () => {
 
       expect(tokens).toHaveProperty('color.primary')
       expect(tokens).not.toHaveProperty('color.primary.$root')
-      expect(tokens['color.primary'].name).toBe('color.primary')
+      expect(tokens['color.primary']!.name).toBe('color.primary')
     })
 
     it('should resolve aliases referencing $root before stripping', async () => {
@@ -283,8 +272,8 @@ describe('TokenPipeline', () => {
       pipeline = new TokenPipeline()
       const { tokens } = await pipeline.resolve(resolver, {})
 
-      expect(tokens['color.button.background'].$value).toEqual(srgb(0, 0.4, 0.8))
-      expect(tokens['color.button.background'].originalValue).toBe('{color.action.brand}')
+      expect(tokens['color.button.background']!.$value).toEqual(srgb(0, 0.4, 0.8))
+      expect(tokens['color.button.background']!.originalValue).toBe('{color.action.brand}')
     })
 
     it('should rewrite $root references in originalValue for preserveReferences', async () => {
@@ -318,8 +307,8 @@ describe('TokenPipeline', () => {
       const { tokens } = await pipeline.resolve(resolver, {})
 
       expect(tokens['color.action.brand.strong']).toBeDefined()
-      expect(tokens['color.action.brand.strong'].$value).toEqual(srgb(0, 0.4, 0.8))
-      expect(tokens['color.action.brand.strong'].originalValue).toBe('{color.action.brand}')
+      expect(tokens['color.action.brand.strong']!.$value).toEqual(srgb(0, 0.4, 0.8))
+      expect(tokens['color.action.brand.strong']!.originalValue).toBe('{color.action.brand}')
     })
   })
 })

@@ -52,8 +52,8 @@ describe('Bundler Utils - Selector and Media Query Resolution', () => {
 
     it('should support complex function-based selectors', () => {
       const selectorFn = (
-        modifierName: string,
-        context: string,
+        _modifierName: string,
+        _context: string,
         isBase: boolean,
         allInputs: Record<string, string>,
       ) => {
@@ -134,8 +134,8 @@ describe('Bundler Utils - Selector and Media Query Resolution', () => {
 
     it('should support complex function-based media queries', () => {
       const mediaQueryFn = (
-        modifierName: string,
-        context: string,
+        _modifierName: string,
+        _context: string,
         isBase: boolean,
         allInputs: Record<string, string>,
       ) => {

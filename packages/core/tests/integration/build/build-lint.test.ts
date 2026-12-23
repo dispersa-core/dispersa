@@ -26,7 +26,7 @@ describe('Lint Integration', () => {
     it('returns lint result with issues', async () => {
       const result = await lint({
         resolver: resolverPath,
-        plugins: { dispersa: recommendedConfig.plugins?.dispersa },
+        plugins: { dispersa: recommendedConfig.plugins!.dispersa! },
         rules: {
           'dispersa/require-description': 'warn',
         },
@@ -41,7 +41,7 @@ describe('Lint Integration', () => {
       await expect(
         lint({
           resolver: resolverPath,
-          plugins: { dispersa: recommendedConfig.plugins?.dispersa },
+          plugins: { dispersa: recommendedConfig.plugins!.dispersa! },
           rules: {
             'dispersa/require-description': 'error',
           },
@@ -52,7 +52,7 @@ describe('Lint Integration', () => {
     it('returns result without throwing when failOnError is false', async () => {
       const result = await lint({
         resolver: resolverPath,
-        plugins: { dispersa: recommendedConfig.plugins?.dispersa },
+        plugins: { dispersa: recommendedConfig.plugins!.dispersa! },
         rules: {
           'dispersa/require-description': 'error',
         },
@@ -67,7 +67,7 @@ describe('Lint Integration', () => {
       const result = await lint({
         resolver: resolverPath,
         modifierInputs: { theme: 'light', scale: 'mobile' },
-        plugins: { dispersa: recommendedConfig.plugins?.dispersa },
+        plugins: { dispersa: recommendedConfig.plugins!.dispersa! },
         rules: {
           'dispersa/case-check': ['warn', { format: 'kebab-case' }],
         },
@@ -92,7 +92,7 @@ describe('Lint Integration', () => {
         ],
         lint: {
           enabled: true,
-          plugins: { dispersa: recommendedConfig.plugins?.dispersa },
+          plugins: { dispersa: recommendedConfig.plugins!.dispersa! },
           rules: {
             'dispersa/require-description': 'warn',
           },
@@ -128,7 +128,7 @@ describe('Lint Integration', () => {
         ],
         lint: {
           enabled: true,
-          plugins: { dispersa: recommendedConfig.plugins?.dispersa },
+          plugins: { dispersa: recommendedConfig.plugins!.dispersa! },
           rules: {
             'dispersa/require-description': 'error',
           },
@@ -166,7 +166,7 @@ describe('Lint Integration', () => {
         lint: {
           enabled: true,
           failOnError: false,
-          plugins: { dispersa: recommendedConfig.plugins?.dispersa },
+          plugins: { dispersa: recommendedConfig.plugins!.dispersa! },
           rules: {
             'dispersa/require-description': 'error',
           },

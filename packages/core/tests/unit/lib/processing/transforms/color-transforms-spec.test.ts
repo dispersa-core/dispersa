@@ -413,13 +413,13 @@ describe('Color Transforms with All Color Spaces', () => {
         ]
 
         const parsed = outputs.map((t) => parseToRgb(t.$value))
-        const baseline = parsed[0]
+        const baseline = parsed[0]!
 
         // Tolerance covers culori's 2dp hsl formatting and hex 8-bit quantization
         for (let i = 1; i < parsed.length; i++) {
-          expect(parsed[i].r).toBeCloseTo(baseline.r, 2)
-          expect(parsed[i].g).toBeCloseTo(baseline.g, 2)
-          expect(parsed[i].b).toBeCloseTo(baseline.b, 2)
+          expect(parsed[i]!.r).toBeCloseTo(baseline.r, 2)
+          expect(parsed[i]!.g).toBeCloseTo(baseline.g, 2)
+          expect(parsed[i]!.b).toBeCloseTo(baseline.b, 2)
         }
       },
     )
@@ -445,7 +445,7 @@ describe('Color Transforms with All Color Spaces', () => {
       const result = colorToOklch().transform(token)
       expect(typeof result.$value).toBe('string')
       expect(String(result.$value)).toMatch(/^oklch\(/)
-      expect(parseToRgb(result.$value).r).toBeGreaterThan(1)
+      expect(parseToRgb(result.$value)!.r).toBeGreaterThan(1)
     })
 
     it('should preserve unclamped wide-gamut values in lab', () => {
@@ -463,7 +463,7 @@ describe('Color Transforms with All Color Spaces', () => {
       const result = colorToLab().transform(token)
       expect(typeof result.$value).toBe('string')
       expect(String(result.$value)).toMatch(/^lab\(/)
-      expect(parseToRgb(result.$value).r).toBeGreaterThan(1)
+      expect(parseToRgb(result.$value)!.r).toBeGreaterThan(1)
     })
 
     it('should handle "none" keyword in hsl and hwb transforms', () => {
@@ -561,7 +561,7 @@ describe('Color Transforms with All Color Spaces', () => {
       }
 
       // Matcher should return false
-      expect(colorToHex().matcher(token)).toBe(false)
+      expect(colorToHex().matcher!(token)).toBe(false)
     })
   })
 

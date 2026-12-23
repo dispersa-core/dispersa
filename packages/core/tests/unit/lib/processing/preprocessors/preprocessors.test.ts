@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Preprocessor } from '../../../../../src/processing/preprocessors/types'
+import type { InternalTokenDocument } from '@shared/token-types'
 
 describe('Preprocessor Integration Tests', () => {
   describe('Preprocessor Execution Order', () => {
@@ -8,7 +9,10 @@ describe('Preprocessor Integration Tests', () => {
         name: 'add-field-1',
         preprocess: (rawTokens) => ({
           ...rawTokens,
-          _step1: true,
+          $extensions: {
+            ...rawTokens.$extensions,
+            step1: true,
+          },
         }),
       }
 
@@ -16,7 +20,10 @@ describe('Preprocessor Integration Tests', () => {
         name: 'add-field-2',
         preprocess: (rawTokens) => ({
           ...rawTokens,
-          _step2: true,
+          $extensions: {
+            ...rawTokens.$extensions,
+            step2: true,
+          },
         }),
       }
 
@@ -33,8 +40,8 @@ describe('Preprocessor Integration Tests', () => {
       const result1 = await preprocessor1.preprocess(rawTokens)
       const result2 = await preprocessor2.preprocess(result1)
 
-      expect(result2).toHaveProperty('_step1', true)
-      expect(result2).toHaveProperty('_step2', true)
+      expect(result2.$extensions).toHaveProperty('step1', true)
+      expect(result2.$extensions).toHaveProperty('step2', true)
       expect(result2).toHaveProperty('color')
     })
 
@@ -56,7 +63,7 @@ describe('Preprocessor Integration Tests', () => {
             }
             return result
           }
-          return normalize(rawTokens)
+          return normalize(rawTokens) as InternalTokenDocument
         },
       }
 
@@ -71,9 +78,7 @@ describe('Preprocessor Integration Tests', () => {
 
       const processed = await normalizePreprocessor.preprocess(rawTokens)
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((processed as any).color.primary.$type).toBe('COLOR')
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((processed as any).color.primary.$value).toStrictEqual({
         colorSpace: 'SRGB',
         components: [0, 0.27, 0.55],
@@ -110,7 +115,6 @@ describe('Preprocessor Integration Tests', () => {
       }
 
       const processed = await customPreprocessor.preprocess(tokensWithArrays)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((processed as any).font.family.$value).toEqual(['Arial', 'sans-serif'])
     })
 
@@ -131,10 +135,10 @@ describe('Preprocessor Integration Tests', () => {
         },
       }
 
-      const processed = await customPreprocessor.preprocess(tokensWithNulls)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const processed = await customPreprocessor.preprocess(
+        tokensWithNulls as unknown as InternalTokenDocument,
+      )
       expect((processed as any).color.primary).toBeNull()
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       expect((processed as any).color.secondary).toBeUndefined()
     })
   })
@@ -145,7 +149,10 @@ describe('Preprocessor Integration Tests', () => {
         name: 'add-field',
         preprocess: (rawTokens) => ({
           ...rawTokens,
-          _added: true,
+          $extensions: {
+            ...rawTokens.$extensions,
+            added: true,
+          },
         }),
       }
 

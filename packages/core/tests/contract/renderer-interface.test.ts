@@ -8,11 +8,11 @@ import { defineRenderer, isOutputTree } from '@outputs'
 import { cssRenderer } from '@outputs/css'
 import { jsRenderer } from '@outputs/js'
 import { jsonRenderer } from '@outputs/json'
-import type { OutputConfig } from '../../src/config'
 import type { ResolverDocument } from '../../src/resolution/types'
-import type { FormatOptions, OutputConfig, RenderContext, Renderer } from '@outputs/types'
+import type { OutputConfig, RenderContext, Renderer } from '@outputs/types'
 
 const baseResolver: ResolverDocument = {
+  version: '2025.10',
   sets: {},
   resolutionOrder: [],
 }
@@ -174,7 +174,7 @@ describe('Renderer Interface Contract', () => {
       type CustomOptions = { prefix: string; minify?: boolean }
 
       const renderer = defineRenderer<CustomOptions>({
-        format(context, options) {
+        format(_context, options) {
           const prefix = options?.prefix ?? 'token'
           return `${prefix}: output`
         },

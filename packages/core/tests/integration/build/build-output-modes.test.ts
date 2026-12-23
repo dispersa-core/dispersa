@@ -36,8 +36,8 @@ describe('Build Output Modes', () => {
       expect(result.success).toBe(true)
       expect(result.outputs.length).toBe(2) // One file per permutation
 
-      const lightFile = result.outputs.find((o) => o.path.includes('light'))
-      const darkFile = result.outputs.find((o) => o.path.includes('dark'))
+      const lightFile = result.outputs.find((o) => o.path?.includes('light'))
+      const darkFile = result.outputs.find((o) => o.path?.includes('dark'))
 
       expect(lightFile).toBeDefined()
       expect(darkFile).toBeDefined()

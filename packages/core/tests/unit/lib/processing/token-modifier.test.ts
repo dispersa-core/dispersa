@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { applyTransforms, applyFilters } from '../../../../src/processing/apply'
 import type { Transform } from '../../../../src/processing/transforms/types'
 import type { Filter } from '../../../../src/processing/filters/types'
-import type { ResolvedToken, ResolvedTokens } from '@shared/token-types'
+import type {
+  InternalResolvedToken,
+  InternalResolvedTokens,
+  ResolvedTokens,
+} from '@shared/token-types'
 
 describe('Token Modifier', () => {
   const mockTokens: ResolvedTokens = {
@@ -32,63 +36,70 @@ describe('Token Modifier', () => {
   describe('applyTransforms', () => {
     it('should apply transform to all tokens', () => {
       const uppercaseTransform: Transform = {
-        name: 'uppercase',
         transform: (token) => ({
           ...token,
-          $value: { ...(token.$value as object), _transformed: true },
+          $value: {
+            ...(token.$value as object),
+            _transformed: true,
+          },
         }),
       }
 
       const result = applyTransforms(mockTokens, [uppercaseTransform])
 
-      expect(result['color.red'].$value).toHaveProperty('_transformed', true)
-      expect(result['color.blue'].$value).toHaveProperty('_transformed', true)
-      expect(result['spacing.small'].$value).toHaveProperty('_transformed', true)
+      expect(result['color.red']!.$value).toHaveProperty('_transformed', true)
+      expect(result['color.blue']!.$value).toHaveProperty('_transformed', true)
+      expect(result['spacing.small']!.$value).toHaveProperty('_transformed', true)
     })
 
     it('should apply multiple transforms in sequence', () => {
       const addPrefixTransform: Transform = {
-        name: 'add-prefix',
         transform: (token) => ({
           ...token,
-          $value: { ...(token.$value as object), _prefix: true },
+          $value: {
+            ...(token.$value as object),
+            _prefix: true,
+          },
         }),
       }
 
       const addSuffixTransform: Transform = {
-        name: 'add-suffix',
         transform: (token) => ({
           ...token,
-          $value: { ...(token.$value as object), _suffix: true },
+          $value: {
+            ...(token.$value as object),
+            _suffix: true,
+          },
         }),
       }
 
       const result = applyTransforms(mockTokens, [addPrefixTransform, addSuffixTransform])
 
-      expect(result['color.red'].$value).toHaveProperty('_prefix', true)
-      expect(result['color.red'].$value).toHaveProperty('_suffix', true)
+      expect(result['color.red']!.$value).toHaveProperty('_prefix', true)
+      expect(result['color.red']!.$value).toHaveProperty('_suffix', true)
     })
 
     it('should apply transform only to tokens matching matcher', () => {
       const colorTransform: Transform = {
-        name: 'color-only',
         matcher: (token) => token.$type === 'color',
         transform: (token) => ({
           ...token,
-          $value: { ...(token.$value as object), _colorTransformed: true },
+          $value: {
+            ...(token.$value as object),
+            _colorTransformed: true,
+          },
         }),
       }
 
       const result = applyTransforms(mockTokens, [colorTransform])
 
-      expect(result['color.red'].$value).toHaveProperty('_colorTransformed', true)
-      expect(result['color.blue'].$value).toHaveProperty('_colorTransformed', true)
-      expect(result['spacing.small'].$value).not.toHaveProperty('_colorTransformed') // Not transformed
+      expect(result['color.red']!.$value).toHaveProperty('_colorTransformed', true)
+      expect(result['color.blue']!.$value).toHaveProperty('_colorTransformed', true)
+      expect(result['spacing.small']!.$value).not.toHaveProperty('_colorTransformed') // Not transformed
     })
 
     it('should not apply transform when matcher returns false', () => {
       const dimensionTransform: Transform = {
-        name: 'dimension-only',
         matcher: (token) => token.$type === 'dimension',
         transform: (token) => ({
           ...token,
@@ -98,11 +109,11 @@ describe('Token Modifier', () => {
 
       const result = applyTransforms(mockTokens, [dimensionTransform])
 
-      expect(result['color.red'].$value).toStrictEqual({
+      expect(result['color.red']!.$value).toStrictEqual({
         colorSpace: 'srgb',
         components: [1, 0, 0],
       }) // Not transformed
-      expect(result['spacing.small'].$value).toStrictEqual({ value: 16, unit: 'px' }) // Transformed
+      expect(result['spacing.small']!.$value).toStrictEqual({ value: 16, unit: 'px' }) // Transformed
     })
 
     it('should handle empty transform list', () => {
@@ -112,7 +123,7 @@ describe('Token Modifier', () => {
     })
 
     it('should handle empty token object', () => {
-      const result = applyTransforms({}, [{ name: 'test', transform: (token) => token }])
+      const result = applyTransforms({}, [{ transform: (token) => token }])
 
       expect(result).toEqual({})
     })
@@ -122,7 +133,6 @@ describe('Token Modifier', () => {
       let secondTransformValue: string | undefined
 
       const firstTransform: Transform = {
-        name: 'first',
         transform: (token) => {
           firstTransformCalled = true
           return {
@@ -133,7 +143,6 @@ describe('Token Modifier', () => {
       }
 
       const secondTransform: Transform = {
-        name: 'second',
         transform: (token) => {
           secondTransformValue = token.$value as string
           return token
@@ -148,7 +157,6 @@ describe('Token Modifier', () => {
 
     it('should preserve token properties not modified by transform', () => {
       const valueTransform: Transform = {
-        name: 'value-only',
         transform: (token) => ({
           ...token,
           $value: 'new-value',
@@ -157,16 +165,15 @@ describe('Token Modifier', () => {
 
       const result = applyTransforms(mockTokens, [valueTransform])
 
-      expect(result['color.red'].path).toEqual(['color', 'red'])
-      expect(result['color.red'].name).toBe('color.red')
-      expect(result['color.red'].$type).toBe('color')
+      expect(result['color.red']!.path).toEqual(['color', 'red'])
+      expect(result['color.red']!.name).toBe('color.red')
+      expect(result['color.red']!.$type).toBe('color')
     })
   })
 
   describe('applyFilters', () => {
     it('should filter tokens based on filter function', () => {
       const colorFilter: Filter = {
-        name: 'color-only',
         filter: (token) => token.$type === 'color',
       }
 
@@ -179,12 +186,10 @@ describe('Token Modifier', () => {
 
     it('should apply multiple filters (AND logic)', () => {
       const colorFilter: Filter = {
-        name: 'color-only',
         filter: (token) => token.$type === 'color',
       }
 
       const redFilter: Filter = {
-        name: 'red-only',
         filter: (token) => token.name.includes('red'),
       }
 
@@ -197,7 +202,6 @@ describe('Token Modifier', () => {
 
     it('should return empty object when no tokens pass filters', () => {
       const neverPassFilter: Filter = {
-        name: 'never-pass',
         filter: () => false,
       }
 
@@ -208,7 +212,6 @@ describe('Token Modifier', () => {
 
     it('should return all tokens when filter always passes', () => {
       const alwaysPassFilter: Filter = {
-        name: 'always-pass',
         filter: () => true,
       }
 
@@ -224,7 +227,7 @@ describe('Token Modifier', () => {
     })
 
     it('should handle empty token object', () => {
-      const result = applyFilters({}, [{ name: 'test', filter: () => true }])
+      const result = applyFilters({}, [{ filter: () => true }])
 
       expect(result).toEqual({})
     })
@@ -233,12 +236,10 @@ describe('Token Modifier', () => {
       let secondFilterCalled = false
 
       const firstFilter: Filter = {
-        name: 'first',
         filter: () => false,
       }
 
       const secondFilter: Filter = {
-        name: 'second',
         filter: () => {
           secondFilterCalled = true
           return true
@@ -252,7 +253,6 @@ describe('Token Modifier', () => {
 
     it('should filter based on token path', () => {
       const pathFilter: Filter = {
-        name: 'color-path',
         filter: (token) => token.path[0] === 'color',
       }
 
@@ -264,22 +264,21 @@ describe('Token Modifier', () => {
     })
 
     it('should filter based on custom token properties', () => {
-      const aliasTokens: ResolvedTokens = {
+      const aliasTokens: InternalResolvedTokens = {
         'alias.token': {
-          ...mockTokens['color.red'],
+          ...mockTokens['color.red']!,
           name: 'alias.token',
           _isAlias: true,
         },
         'base.token': {
-          ...mockTokens['color.blue'],
+          ...mockTokens['color.blue']!,
           name: 'base.token',
           _isAlias: false,
         },
       }
 
       const aliasFilter: Filter = {
-        name: 'alias-only',
-        filter: (token) => (token as any)._isAlias === true,
+        filter: (token) => (token as InternalResolvedToken)._isAlias === true,
       }
 
       const result = applyFilters(aliasTokens, [aliasFilter])
@@ -293,7 +292,6 @@ describe('Token Modifier', () => {
     it('should work correctly when used together', () => {
       // First filter to only colors
       const colorFilter: Filter = {
-        name: 'color-only',
         filter: (token) => token.$type === 'color',
       }
 
@@ -301,10 +299,12 @@ describe('Token Modifier', () => {
 
       // Then transform the filtered tokens
       const markTransform: Transform = {
-        name: 'mark',
         transform: (token) => ({
           ...token,
-          $value: { ...(token.$value as object), _marked: true },
+          $value: {
+            ...(token.$value as object),
+            _marked: true,
+          },
         }),
       }
 
@@ -313,7 +313,7 @@ describe('Token Modifier', () => {
       expect(result).toHaveProperty('color.red')
       expect(result).toHaveProperty('color.blue')
       expect(result).not.toHaveProperty('spacing.small')
-      expect(result['color.red'].$value).toHaveProperty('_marked', true)
+      expect(result['color.red']!.$value).toHaveProperty('_marked', true)
     })
   })
 })

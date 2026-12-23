@@ -2,21 +2,7 @@ import * as path from 'node:path'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import type {
-  BorderValue,
-  ColorValueObject,
-  DimensionValue,
-  DurationValue,
-  FontFamilyValue,
-  FontWeightValue,
-  GradientValue,
-  ResolvedTokens,
-  ShadowValue,
-  StrokeStyleValue,
-  TokenType,
-  TransitionValue,
-  TypographyValue,
-} from '../../../../src'
+import type { ResolvedTokens, TokenType } from '../../../../src'
 import { TypeGenerator } from '../../../../src/codegen/type-generator'
 import { ResolverParser } from '../../../../src/adapters/filesystem/resolver-parser'
 import { ReferenceResolver, ResolutionEngine } from '../../../../src/resolution'

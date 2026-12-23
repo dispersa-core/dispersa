@@ -103,7 +103,7 @@ describe('ResolverLoader', () => {
       await loader.load('relative/path/resolver.json')
 
       expect(mockParserInstance.parseFile).toHaveBeenCalled()
-      const callPath = mockParserInstance.parseFile.mock.calls[0][0]
+      const callPath = mockParserInstance.parseFile.mock.calls[0]![0]
       expect(callPath).toContain('test/base')
       expect(callPath).toContain('relative/path/resolver.json')
     })
@@ -168,12 +168,12 @@ describe('ResolverLoader', () => {
       mockParserInstance.parseFile.mockResolvedValue(mockResolverDoc)
 
       await loader.load('resolver.json')
-      const firstCall = mockParserInstance.parseFile.mock.calls[0][0]
+      const firstCall = mockParserInstance.parseFile.mock.calls[0]![0]
 
       loader.setBaseDir('/second')
 
       await loader.load('resolver.json')
-      const secondCall = mockParserInstance.parseFile.mock.calls[1][0]
+      const secondCall = mockParserInstance.parseFile.mock.calls[1]![0]
 
       expect(firstCall).toContain('/first')
       expect(secondCall).toContain('/second')

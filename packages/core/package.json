@@ -134,7 +134,7 @@
     "test:performance": "vitest run tests/performance --reporter=verbose",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p ./tsconfig.tests.json"
   },
   "dependencies": {
     "ajv": "^8.18.0",

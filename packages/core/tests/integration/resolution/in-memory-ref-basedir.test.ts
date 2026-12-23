@@ -54,7 +54,7 @@ describe('In-Memory Resolver BaseDir', () => {
 
     const tokens = await resolveTokens(resolver)
 
-    expect(tokens['color.primary'].$value).toEqual({
+    expect(tokens['color.primary']!.$value).toEqual({
       colorSpace: 'srgb',
       components: [1, 0, 0],
     })

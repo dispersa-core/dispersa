@@ -200,7 +200,13 @@ describe('Public API Contract Tests', () => {
       expect(tailwindOutput.transforms).toHaveLength(1)
 
       // Running the injected transform produces the same kebab-cased name
-      const token = { name: 'colorBrandPrimary', path: ['colorBrandPrimary'] }
+      const token = {
+        $value: '#000',
+        $type: 'color' as const,
+        name: 'colorBrandPrimary',
+        path: ['colorBrandPrimary'],
+        originalValue: '#000',
+      }
       const cssTransformed = cssOutput.transforms?.[0]?.transform(token)
       const tailwindTransformed = tailwindOutput.transforms?.[0]?.transform(token)
 
