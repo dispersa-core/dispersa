@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import type { CommentFormat } from '@outputs/metadata'
 import type { ResolvedToken } from '@shared/token-types'
 import {
   buildBlockComment,
@@ -11,6 +12,80 @@ import {
 } from '@outputs/metadata'
 
 describe('metadata utilities', () => {
+  it('emits valid comment and annotation syntax for every target with arbitrary metadata text', () => {
+    const cssComment = /^\/\* (?:(?!\*\/).)* \*\/$/
+    const commentSyntax = {
+      css: cssComment,
+      tailwind: cssComment,
+      js: /^\/\/ .*$/,
+      swift: /^\/\/\/ .*$/,
+      kotlin: /^\/\*\* (?:(?!\/\*|\*\/).)* \*\/$/,
+    } satisfies Record<CommentFormat, RegExp>
+    const swiftAttribute = /^@available\(\*, deprecated, message: "(?:[^"\\]|\\["\\])*"\)$/
+    const kotlinAnnotation = /^@Deprecated\(message = "(?:[^"\\$]|\\["\\$])*"\)$/
+    const singleLine = /^[^\p{Cc}\u2028\u2029]*$/u
+    const reasons = [
+      '',
+      ' \r\n\t ',
+      true,
+      false,
+      undefined,
+      'Use /* new */ token.',
+      'overlap /*/ and */*',
+      'quotes " and backslash \\ and Swift \\(value) and Kotlin $value ${value}',
+      'a\rb\nc\r\nd\u2028e\u2029f\u0000g\u000Ch\u007Fi',
+    ]
+
+    for (const reason of reasons) {
+      const deprecated = reason !== undefined && reason !== false
+      const description = typeof reason === 'string' ? reason : undefined
+      const token: ResolvedToken = {
+        $value: 4,
+        originalValue: 4,
+        name: 'legacy.size',
+        path: ['legacy', 'size'],
+        $deprecated: reason,
+        $description: description,
+      }
+      const label = JSON.stringify(reason)
+
+      const check = (marker: string | undefined, syntax: RegExp, kind: string) => {
+        expect.soft(marker, `${kind}, reason ${label}`).toMatch(syntax)
+        expect.soft(marker, `${kind}, reason ${label}`).toMatch(singleLine)
+      }
+
+      for (const format of Object.keys(commentSyntax) as CommentFormat[]) {
+        const deprecationComment = buildTokenDeprecationComment(token, format)
+        if (deprecated) {
+          check(deprecationComment, commentSyntax[format], `${format} deprecation comment`)
+        } else {
+          expect.soft(deprecationComment).toBeUndefined()
+        }
+
+        const descriptionComment = buildTokenDescriptionComment(token, format)
+        if (description) {
+          check(descriptionComment, commentSyntax[format], `${format} description comment`)
+        } else {
+          expect.soft(descriptionComment).toBeUndefined()
+        }
+      }
+
+      const kotlin = buildKotlinDeprecationAnnotation(token)
+      const swift = buildSwiftDeprecationAttribute(token)
+      if (deprecated) {
+        check(kotlin, kotlinAnnotation, 'Kotlin annotation')
+        if (typeof reason === 'string' && reason.trim() !== '') {
+          check(swift, swiftAttribute, 'Swift attribute')
+        } else {
+          expect.soft(swift).toBe('@available(*, deprecated)')
+        }
+      } else {
+        expect.soft(kotlin).toBeUndefined()
+        expect.soft(swift).toBeUndefined()
+      }
+    }
+  })
+
   describe('buildTokenDescriptionComment', () => {
     it('returns undefined when token has no description', () => {
       const token = { $value: 'red', name: 'color.primary' } as unknown as ResolvedToken
@@ -154,7 +229,7 @@ describe('metadata utilities', () => {
         '/// DEPRECATED: Use /* new */ token. See guide.',
       )
       expect(buildTokenDeprecationComment(token, 'kotlin')).toBe(
-        '/** DEPRECATED: Use /* new * / token. See guide. */',
+        '/** DEPRECATED: Use / * new * / token. See guide. */',
       )
     })
   })
@@ -227,13 +302,13 @@ describe('metadata utilities', () => {
       expect(buildKotlinDeprecationAnnotation(token)).toBeUndefined()
     })
 
-    it('returns @Deprecated for boolean deprecation', () => {
+    it('supplies the required message for boolean deprecation', () => {
       const token = {
         $value: 'red',
         $deprecated: true,
         name: 'color.primary',
       } as unknown as ResolvedToken
-      expect(buildKotlinDeprecationAnnotation(token)).toBe('@Deprecated')
+      expect(buildKotlinDeprecationAnnotation(token)).toBe('@Deprecated(message = "")')
     })
 
     it('returns @Deprecated with message for string deprecation', () => {

@@ -708,6 +708,29 @@ describe('group $deprecated propagation (#83, DTCG 2025.10 §6.3.1)', () => {
         expect(content).toContain(String.raw`message = "Use \"semantic\" (\$value) instead"`)
       })
 
+      it.each([
+        { kind: 'whitespace only', reason: ' \n\t ' },
+        { kind: 'empty string', reason: '' },
+        { kind: 'boolean true', reason: true },
+      ])(
+        'Kotlin supplies a required message when the group reason is $kind',
+        async ({ reason }) => {
+          const content = await render(
+            android({
+              name: 'out',
+              file: 'Tokens.kt',
+              preset: 'standalone',
+              packageName: 'com.example',
+            }),
+            {
+              legacy: { $type: 'number', $deprecated: reason, size: { $value: 4 } },
+            },
+          )
+
+          expect(content).toContain('@Deprecated(message = "")')
+        },
+      )
+
       it('JavaScript flattens multiline deprecation reasons into valid JS', async () => {
         const content = await render(
           js({ name: 'out', file: 'tokens.js', preset: 'standalone', structure: 'flat' }),
