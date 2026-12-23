@@ -33,8 +33,8 @@ const COLOR = {
   surface: 'var(--sl-color-gray-6, #1e1e2e)',
   cardBg: 'var(--sl-color-bg-inline-code, #2a2d3a)',
   border: 'var(--sl-color-hairline-light, rgba(255,255,255,0.08))',
-  accent: 'var(--sl-color-accent, hsl(272, 80%, 65%))',
-  accentHigh: 'var(--sl-color-accent-high, hsl(272, 80%, 85%))',
+  accent: 'var(--sl-color-accent, hsl(340, 82%, 62%))',
+  accentHigh: 'var(--sl-color-accent-high, hsl(342, 92%, 82%))',
   jsonKey: 'var(--dispersa-syntax-key)',
   jsonString: 'var(--dispersa-syntax-string)',
   jsonNumber: 'var(--dispersa-syntax-number)',
@@ -308,7 +308,7 @@ const COMPOSITE_TYPES: TokenType[] = [
     value: `"$value": {
   "color": {
     "colorSpace": "srgb",
-    "components": [0.49, 0.23, 0.93]
+    "components": [0.83, 0.12, 0.42]
   },
   "width": { "value": 2, "unit": "px" },
   "style": "solid"
@@ -319,7 +319,7 @@ const COMPOSITE_TYPES: TokenType[] = [
           width: '80%',
           height: '55%',
           borderRadius: 8,
-          border: '2px solid var(--sl-color-accent, #7c3aed)',
+          border: '2px solid var(--sl-color-accent, #d41f6b)',
           margin: 'auto',
         }}
       />
@@ -377,14 +377,14 @@ const COMPOSITE_TYPES: TokenType[] = [
   {
     "color": {
       "colorSpace": "srgb",
-      "components": [0.49, 0.23, 0.93]
+      "components": [0.83, 0.12, 0.42]
     },
     "position": 0
   },
   {
     "color": {
       "colorSpace": "srgb",
-      "components": [0.02, 0.71, 0.83]
+      "components": [0.96, 0.65, 0.14]
     },
     "position": 1
   }
@@ -395,7 +395,7 @@ const COMPOSITE_TYPES: TokenType[] = [
           width: '80%',
           height: '60%',
           borderRadius: 8,
-          background: 'linear-gradient(135deg, #7c3aed 0%, #3b82f6 50%, #06b6d4 100%)',
+          background: 'linear-gradient(135deg, #d41f6b 0%, #f5a524 100%)',
           margin: 'auto',
         }}
       />
@@ -578,7 +578,8 @@ const sectionStyle: CSSProperties = {
 
 const sectionHeaderStyle: CSSProperties = {
   borderTop: '2px solid transparent',
-  borderImage: 'var(--dispersa-spectrum, linear-gradient(90deg, #7c3aed, #3b82f6, #06b6d4)) 1',
+  borderImage:
+    'var(--dispersa-spectrum, linear-gradient(90deg, #d41f6b, #ec4a58, #f57a42, #f5a524)) 1',
   paddingTop: 12,
   marginBottom: 16,
 }
