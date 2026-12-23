@@ -23,7 +23,7 @@
   --sl-color-white: hsl(0, 0%, 100%);
   --sl-color-gray-1: hsl(240, 10%, 93%);
   --sl-color-gray-2: hsl(240, 6%, 75%);
-  --sl-color-gray-3: hsl(240, 5%, 54%);
+  --sl-color-gray-3: hsl(240, 5%, 62%);
   --sl-color-gray-4: hsl(240, 6%, 35%);
   --sl-color-gray-5: hsl(240, 10%, 21%);
   --sl-color-gray-6: hsl(240, 14%, 13%);
@@ -57,7 +57,7 @@
   --dispersa-syntax-key: hsl(342, 90%, 80%);
   --dispersa-syntax-string: hsl(35, 85%, 70%);
   --dispersa-syntax-number: hsl(175, 60%, 60%);
-  --dispersa-syntax-punct: hsl(240, 8%, 55%);
+  --dispersa-syntax-punct: hsl(240, 8%, 62%);
   --dispersa-syntax-bg: color-mix(in srgb, var(--sl-color-black) 30%, transparent);
 }
 

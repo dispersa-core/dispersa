@@ -5,7 +5,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "sync:readme": "node -e \"const fs=require('fs');const s=fs.readFileSync('README.md','utf8').replaceAll('assets/brand/','https://raw.githubusercontent.com/dispersa-core/dispersa/main/assets/brand/');fs.writeFileSync('packages/core/README.md',s)\"",
+    "sync:readme": "node -e \"const fs=require('fs');const s=fs.readFileSync('README.md','utf8').replace(/(src|srcset)=([\\\"'])(?:\\.\\/)?assets\\/brand\\//g,(_,a,q)=>a+'='+q+'https://raw.githubusercontent.com/dispersa-core/dispersa/main/assets/brand/');fs.writeFileSync('packages/core/README.md',s)\"",
     "build": "pnpm run sync:readme && pnpm --filter './packages/**' -r build",
     "build:examples": "pnpm install && pnpm --filter './examples/**' -r build",
     "build:docs": "pnpm -C apps/docs build",
