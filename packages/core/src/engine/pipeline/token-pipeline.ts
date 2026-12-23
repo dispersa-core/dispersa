@@ -1,6 +1,6 @@
 /**
  * @fileoverview Token resolution pipeline
- * Handles the flow: parse resolver → resolve tokens → preprocess → resolve $ref → flatten → resolve aliases → strip $root → apply filters → apply transforms
+ * Handles the flow: parse resolver → resolve tokens → preprocess → resolve $extends → resolve $ref → flatten → resolve aliases → strip $root → apply filters → apply transforms
  *
  * Pipeline stages are explicitly typed to prevent temporal coupling and ensure
  * operations happen in the correct order.
@@ -21,11 +21,13 @@ import { LintError } from '@shared/errors'
 import type { ValidationOptions } from '@shared/types/validation'
 import { rewriteRootReferences } from '@shared/utils/token-utils'
 import { ValidationHandler } from '@shared/utils/validation-handler'
+import { GroupExtensionResolver } from '@engine/group-extension-resolver'
 import { TokenParser } from '@engine/token-parser'
 import type { InternalResolvedTokens, InternalTokenDocument } from '@shared/token-types'
 import type {
   AliasResolvedStage,
   EngineReadyStage,
+  ExtensionsResolvedStage,
   FinalStage,
   FlattenedStage,
   LoadedResolverStage,
@@ -48,6 +50,7 @@ export class TokenPipeline {
   private options: TokenPipelineOptions
   private validationHandler: ValidationHandler
   private resolverLoader: ResolverLoader
+  private groupExtensionResolver: GroupExtensionResolver
   private tokenParser: TokenParser
   private aliasResolver: AliasResolver
 
@@ -55,6 +58,7 @@ export class TokenPipeline {
     this.options = options
     this.validationHandler = new ValidationHandler(options.validation)
     this.resolverLoader = new ResolverLoader({ validation: options.validation })
+    this.groupExtensionResolver = new GroupExtensionResolver()
     this.tokenParser = new TokenParser({ validation: options.validation })
     this.aliasResolver = new AliasResolver({ validation: options.validation })
   }
@@ -66,12 +70,13 @@ export class TokenPipeline {
    * 2. Create resolution engine
    * 3. Resolve tokens using modifier inputs
    * 4. Apply preprocessors (if provided)
-   * 5. Resolve JSON Pointer references
-   * 6. Parse and flatten token structure
-   * 7. Resolve alias references
-   * 8. Strip $root from token names/paths (DTCG structural mechanism, transparent in output)
-   * 9. Apply filters (if provided) — runs first to remove tokens before transforms
-   * 10. Apply transforms (if provided) — runs on the already-filtered token set
+   * 5. Resolve $extends group inheritance
+   * 6. Resolve JSON Pointer references
+   * 7. Parse and flatten token structure
+   * 8. Resolve alias references
+   * 9. Strip $root from token names/paths (DTCG structural mechanism, transparent in output)
+   * 10. Apply filters (if provided) — runs first to remove tokens before transforms
+   * 11. Apply transforms (if provided) — runs on the already-filtered token set
    *
    * Each stage is explicitly typed to ensure correct order and prevent temporal coupling.
    *
@@ -125,7 +130,8 @@ export class TokenPipeline {
   ): Promise<FinalStage> {
     const rawTokens = await this.resolveTokens(engine, modifierInputs)
     const preprocessed = await this.preprocessTokens(rawTokens, preprocessorList)
-    const refResolved = await this.resolveReferences(preprocessed)
+    const extensionsResolved = this.resolveGroupExtensions(preprocessed)
+    const refResolved = await this.resolveReferences(extensionsResolved)
     const flattened = this.flattenTokens(refResolved)
     const aliasResolved = this.resolveAliases(flattened)
     const rootStripped = this.stripRootTokenNames(aliasResolved)
@@ -195,15 +201,27 @@ export class TokenPipeline {
   }
 
   /**
-   * Stage 5: Resolve JSON Pointer references
+   * Stage 5: Resolve $extends group inheritance
    */
-  private async resolveReferences(stage: PreprocessedStage): Promise<ReferenceResolvedStage> {
+  private resolveGroupExtensions(stage: PreprocessedStage): ExtensionsResolvedStage {
+    const extensionResolvedTokens = this.groupExtensionResolver.resolveExtensions(
+      stage.preprocessedTokens,
+    ) as InternalTokenDocument
+
+    const { preprocessedTokens: _preprocessedTokens, ...rest } = stage
+    return { ...rest, extensionResolvedTokens }
+  }
+
+  /**
+   * Stage 6: Resolve JSON Pointer references
+   */
+  private async resolveReferences(stage: ExtensionsResolvedStage): Promise<ReferenceResolvedStage> {
     try {
       const resolved = await stage.refResolver.resolveDeepTokenDocument(
-        stage.preprocessedTokens,
-        stage.preprocessedTokens,
+        stage.extensionResolvedTokens,
+        stage.extensionResolvedTokens,
       )
-      const { preprocessedTokens: _preprocessedTokens, ...rest } = stage
+      const { extensionResolvedTokens: _extensionResolvedTokens, ...rest } = stage
       return {
         ...rest,
         referenceResolvedTokens: resolved as InternalTokenDocument,
@@ -301,7 +319,7 @@ export class TokenPipeline {
   }
 
   private handleReferenceResolutionError(
-    stage: PreprocessedStage,
+    stage: ExtensionsResolvedStage,
     error: unknown,
   ): ReferenceResolvedStage {
     const wrappedError = error instanceof Error ? error : new Error(String(error))
@@ -310,10 +328,10 @@ export class TokenPipeline {
     const message = wrappedError.message
     this.validationHandler.warn(`Reference resolution skipped: ${message}`)
 
-    const { preprocessedTokens: _preprocessedTokens, ...rest } = stage
+    const { extensionResolvedTokens: _extensionResolvedTokens, ...rest } = stage
     return {
       ...rest,
-      referenceResolvedTokens: stage.preprocessedTokens,
+      referenceResolvedTokens: stage.extensionResolvedTokens,
       referenceResolution: 'skipped',
       referenceResolutionMessage: message,
     }

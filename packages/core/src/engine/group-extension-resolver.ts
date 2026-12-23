@@ -5,6 +5,8 @@
  * Follows JSON Schema $ref semantics for deep merging and extension resolution.
  */
 
+import { JsonPointer } from 'json-ptr'
+
 import { ValidationError } from '@shared/errors/index'
 import { isTokenLike } from '@shared/utils/token-utils'
 
@@ -20,7 +22,9 @@ export class GroupExtensionResolver {
 
     // Process each top-level group/token
     for (const [key, value] of Object.entries(collection)) {
-      if (this.isToken(value)) {
+      if (key.startsWith('$') && key !== '$root') {
+        result[key] = value
+      } else if (this.isToken(value)) {
         // Tokens at root level don't have extensions
         result[key] = value
       } else if (this.isGroup(value)) {
@@ -63,10 +67,11 @@ export class GroupExtensionResolver {
     }
 
     // Parse the $extends reference
-    const targetPath = this.parseGroupReference(group.$extends)
+    const targetParts = this.parseGroupReference(group.$extends)
+    const targetPath = targetParts.join('.')
 
     // Find the target group
-    const targetGroup = this.findGroup(targetPath, collection)
+    const targetGroup = this.findGroup(targetParts, collection)
     if (targetGroup == null) {
       throw new ValidationError(
         `Group extension failed at "${groupPath}": Cannot find target group "${targetPath}". ` +
@@ -97,12 +102,7 @@ export class GroupExtensionResolver {
     newVisited.add(groupPath)
 
     // Recursively resolve the target group first
-    const resolvedTarget = this.resolveGroup(
-      targetGroup,
-      targetPath.split('.'),
-      collection,
-      newVisited,
-    )
+    const resolvedTarget = this.resolveGroup(targetGroup, targetParts, collection, newVisited)
 
     // Merge local group with resolved target
     const merged = this.mergeGroups(resolvedTarget, group)
@@ -189,18 +189,26 @@ export class GroupExtensionResolver {
   }
 
   /**
-   * Parse a group reference (alias or JSON Pointer format)
-   * Supports: "{group.name}" or "#/group/name"
+   * Parse a group reference (alias or JSON Pointer format) into path segments
+   * Supports: "{group.name}" or "#/group/name" (RFC 6901 URI fragment encoding)
    */
-  private parseGroupReference(ref: string): string {
+  private parseGroupReference(ref: string): string[] {
     // Alias format: {group.name}
     if (ref.startsWith('{') && ref.endsWith('}')) {
-      return ref.slice(1, -1)
+      return ref.slice(1, -1).split('.')
     }
 
-    // JSON Pointer format: #/group/name
+    // JSON Pointer format: #/group/name (percent-decoded, then ~1 → /, then ~0 → ~)
     if (ref.startsWith('#/')) {
-      return ref.slice(2).replace(/\//g, '.')
+      try {
+        return JsonPointer.decode(ref).map(String)
+      } catch {
+        throw new ValidationError(
+          `Invalid group reference format: "${ref}". ` +
+            `Use alias syntax "{group.name}" or JSON Pointer "#/group/name".`,
+          [{ message: `Invalid group reference format: "${ref}".` }],
+        )
+      }
     }
 
     // Invalid format
@@ -212,10 +220,9 @@ export class GroupExtensionResolver {
   }
 
   /**
-   * Find a group in the token collection by path
+   * Find a group in the token collection by path segments
    */
-  private findGroup(path: string, collection: TokenCollection): TokenGroup | Token | null {
-    const parts = path.split('.')
+  private findGroup(parts: string[], collection: TokenCollection): TokenGroup | Token | null {
     let current: unknown = collection
     for (const part of parts) {
       if (current == null || typeof current !== 'object') {
@@ -238,6 +245,12 @@ export class GroupExtensionResolver {
    * Type guard: check if value is a group
    */
   private isGroup(value: unknown): value is TokenGroup {
-    return typeof value === 'object' && value !== null && !('$value' in value) && !('$ref' in value)
+    return (
+      typeof value === 'object' &&
+      value !== null &&
+      !Array.isArray(value) &&
+      !('$value' in value) &&
+      !('$ref' in value)
+    )
   }
 }

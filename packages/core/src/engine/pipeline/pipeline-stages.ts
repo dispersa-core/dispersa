@@ -43,37 +43,44 @@ export type PreprocessedStage = Omit<RawTokensStage, 'rawTokens'> & {
 }
 
 /**
- * Stage 5: Reference-resolved tokens (after $ref resolution)
+ * Stage 5: Extension-resolved tokens (after $extends group inheritance)
  */
-export type ReferenceResolvedStage = Omit<PreprocessedStage, 'preprocessedTokens'> & {
+export type ExtensionsResolvedStage = Omit<PreprocessedStage, 'preprocessedTokens'> & {
+  extensionResolvedTokens: InternalTokenDocument
+}
+
+/**
+ * Stage 6: Reference-resolved tokens (after $ref resolution)
+ */
+export type ReferenceResolvedStage = Omit<ExtensionsResolvedStage, 'extensionResolvedTokens'> & {
   referenceResolvedTokens: InternalTokenDocument
   referenceResolution: 'resolved' | 'skipped'
   referenceResolutionMessage?: string
 }
 
 /**
- * Stage 6: Flattened tokens (after parsing and flattening)
+ * Stage 7: Flattened tokens (after parsing and flattening)
  */
 export type FlattenedStage = Omit<ReferenceResolvedStage, 'referenceResolvedTokens'> & {
   flatTokens: InternalResolvedTokens
 }
 
 /**
- * Stage 7: Alias-resolved tokens
+ * Stage 8: Alias-resolved tokens
  */
 export type AliasResolvedStage = Omit<FlattenedStage, 'flatTokens'> & {
   aliasResolvedTokens: InternalResolvedTokens
 }
 
 /**
- * Stage 8: Linted tokens (after lint rules applied)
+ * Stage 9: Linted tokens (after lint rules applied)
  */
 export type LintedStage = AliasResolvedStage & {
   lintResult?: LintResult
 }
 
 /**
- * Stage 9: Final tokens (after transforms applied)
+ * Stage 10: Final tokens (after transforms applied)
  */
 export type FinalStage = Omit<LintedStage, 'aliasResolvedTokens'> & {
   tokens: InternalResolvedTokens
@@ -87,6 +94,7 @@ export type PipelineStage =
   | EngineReadyStage
   | RawTokensStage
   | PreprocessedStage
+  | ExtensionsResolvedStage
   | ReferenceResolvedStage
   | FlattenedStage
   | AliasResolvedStage

@@ -197,6 +197,63 @@ describe('$extends through the public pipeline (#80)', () => {
 
       expect(tokenAt(tokens, 'primaryButton.text').$value).toEqual(BLUE)
     })
+
+    it('applies $extends across modifier contexts', async () => {
+      const resolver: ResolverDocument = {
+        version: '2025.10',
+        sets: {
+          base: {
+            sources: [
+              {
+                baseButton: { $type: 'color', bg: { $value: BLUE }, text: { $value: BLUE } },
+                primaryButton: { $extends: '{baseButton}' },
+              },
+            ],
+          },
+        },
+        modifiers: {
+          theme: {
+            default: 'light',
+            contexts: {
+              light: [{}],
+              dark: [
+                {
+                  baseButton: { bg: { $value: RED } },
+                  darkButton: {
+                    $extends: '{baseButton}',
+                    accent: { $type: 'color', $value: GREEN },
+                  },
+                },
+              ],
+            },
+          },
+        },
+        resolutionOrder: [{ $ref: '#/sets/base' }, { $ref: '#/modifiers/theme' }],
+      }
+
+      const lightTokens = await resolveTokens(resolver, { theme: 'light' })
+      expect(tokenAt(lightTokens, 'primaryButton.bg').$value).toEqual(BLUE)
+      expect(tokenAt(lightTokens, 'primaryButton.text').$value).toEqual(BLUE)
+      expect(lightTokens['darkButton.bg']).toBeUndefined()
+
+      const darkTokens = await resolveTokens(resolver, { theme: 'dark' })
+      expect(tokenAt(darkTokens, 'primaryButton.bg').$value).toEqual(RED)
+      expect(tokenAt(darkTokens, 'primaryButton.text').$value).toEqual(BLUE)
+      expect(tokenAt(darkTokens, 'darkButton.bg').$value).toEqual(RED)
+      expect(tokenAt(darkTokens, 'darkButton.accent').$value).toEqual(GREEN)
+    })
+
+    it('resolves a JSON Pointer $ref targeting an inherited token', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          ...reportedTokens,
+          link: { $type: 'color', $ref: '#/primaryButton/text' },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'link').$value).toEqual(BLUE)
+      expect(tokenAt(tokens, 'primaryButton.text').$value).toEqual(BLUE)
+    })
   })
 
   describe('$type on merge', () => {
@@ -217,6 +274,18 @@ describe('$extends through the public pipeline (#80)', () => {
       const tokens = await resolveTokens(inlineResolver(reportedTokens))
 
       expect(tokenAt(tokens, 'primaryButton.text').$type).toBe('color')
+    })
+
+    it('inherited token without own $type takes the extending group $type when set', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          base: { $type: 'number', weight: { $value: 400 } },
+          derived: { $extends: '{base}', $type: 'fontWeight' },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'base.weight').$type).toBe('number')
+      expect(tokenAt(tokens, 'derived.weight').$type).toBe('fontWeight')
     })
   })
 
@@ -290,6 +359,23 @@ describe('$extends through the public pipeline (#80)', () => {
       const tokens = await resolveTokens(inlineResolver(slashGroup()))
 
       expect(tokenAt(tokens, 'derived.bg').$value).toEqual(BLUE)
+    })
+
+    it('percent-decodes #/ pointers before applying ~1 and ~0 in RFC 6901 order', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          'button base': { $type: 'color', bg: { $value: BLUE } },
+          'button~1base': { $type: 'color', bg: { $value: RED } },
+          'button/base': { $type: 'color', bg: { $value: GREEN } },
+          fromSpace: { $extends: '#/button%20base' },
+          fromTilde01: { $extends: '#/button~01base' },
+          fromEncodedTilde1: { $extends: '#/button%7E1base' },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'fromSpace.bg').$value).toEqual(BLUE)
+      expect(tokenAt(tokens, 'fromTilde01.bg').$value).toEqual(RED)
+      expect(tokenAt(tokens, 'fromEncodedTilde1.bg').$value).toEqual(GREEN)
     })
   })
 })

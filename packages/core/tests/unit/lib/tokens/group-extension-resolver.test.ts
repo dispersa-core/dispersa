@@ -336,6 +336,17 @@ describe('GroupExtensionResolver', () => {
 
       expect(() => resolver.resolveExtensions(collection)).toThrow(/Invalid group reference format/)
     })
+
+    it('throws ValidationError on malformed percent-encoding in JSON Pointer $extends', () => {
+      const resolver = createResolver()
+      const collection: TokenCollection = {
+        derived: {
+          $extends: '#/button%ZZbase',
+        },
+      }
+
+      expect(() => resolver.resolveExtensions(collection)).toThrow(/Invalid group reference format/)
+    })
   })
 
   describe('nested group extensions', () => {
@@ -440,6 +451,29 @@ describe('GroupExtensionResolver', () => {
       const derived = result.derived as Record<string, any>
 
       expect(derived.token).toEqual({ $value: 'deep', $type: 'color' })
+    })
+
+    it('preserves root-level $-prefixed metadata properties', () => {
+      const resolver = createResolver()
+      const collection: TokenCollection = {
+        $description: 'Root metadata',
+        $extensions: { 'com.example': { version: 1 } },
+        base: {
+          primary: { $value: 'blue', $type: 'color' },
+        },
+        derived: {
+          $extends: '{base}',
+        },
+      } as unknown as TokenCollection
+
+      const result = resolver.resolveExtensions(collection) as Record<string, unknown>
+
+      expect(result.$description).toBe('Root metadata')
+      expect(result.$extensions).toEqual({ 'com.example': { version: 1 } })
+      expect((result.derived as Record<string, unknown>).primary).toEqual({
+        $value: 'blue',
+        $type: 'color',
+      })
     })
   })
 })
