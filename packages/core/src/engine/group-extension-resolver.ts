@@ -18,22 +18,7 @@ export class GroupExtensionResolver {
    * Returns a new collection with all group extensions resolved
    */
   resolveExtensions(collection: TokenCollection): TokenCollection {
-    const result: TokenCollection = {}
-
-    // Process each top-level group/token
-    for (const [key, value] of Object.entries(collection)) {
-      if (key.startsWith('$') && key !== '$root') {
-        result[key] = value
-      } else if (this.isToken(value)) {
-        // Tokens at root level don't have extensions
-        result[key] = value
-      } else if (this.isGroup(value)) {
-        // Resolve group extensions recursively
-        result[key] = this.resolveGroup(value, [key], collection, new Set())
-      }
-    }
-
-    return result
+    return this.resolveGroup(collection as TokenGroup, [], collection, new Set()) as TokenCollection
   }
 
   /**
@@ -49,7 +34,7 @@ export class GroupExtensionResolver {
     collection: TokenCollection,
     visited: Set<string>,
   ): TokenGroup {
-    const groupPath = path.join('.')
+    const groupPath = path.length > 0 ? path.join('.') : '<root>'
 
     // Check for circular references
     if (visited.has(groupPath)) {
@@ -70,9 +55,9 @@ export class GroupExtensionResolver {
     const targetParts = this.parseGroupReference(group.$extends)
     const targetPath = targetParts.join('.')
 
-    // Find the target group
-    const targetGroup = this.findGroup(targetParts, collection)
-    if (targetGroup == null) {
+    // Find and validate the target group
+    const target = this.findTarget(targetParts, collection)
+    if (target.kind === 'missing') {
       throw new ValidationError(
         `Group extension failed at "${groupPath}": Cannot find target group "${targetPath}". ` +
           `Ensure the referenced group exists.`,
@@ -84,8 +69,7 @@ export class GroupExtensionResolver {
       )
     }
 
-    // Check that target is actually a group, not a token
-    if (this.isToken(targetGroup)) {
+    if (target.kind === 'token') {
       throw new ValidationError(
         `Group extension failed at "${groupPath}": Target "${targetPath}" is a token, not a group. ` +
           `$extends can only reference groups (DTCG Section 6.4).`,
@@ -97,12 +81,24 @@ export class GroupExtensionResolver {
       )
     }
 
+    if (target.kind === 'non-group') {
+      throw new ValidationError(
+        `Group extension failed at "${groupPath}": Target "${targetPath}" is not a group. ` +
+          `$extends can only reference groups (DTCG Section 6.4).`,
+        [
+          {
+            message: `Group extension failed at "${groupPath}": Target "${targetPath}" is not a group.`,
+          },
+        ],
+      )
+    }
+
     // Add current group to visited set for circular detection
     const newVisited = new Set(visited)
     newVisited.add(groupPath)
 
     // Recursively resolve the target group first
-    const resolvedTarget = this.resolveGroup(targetGroup, targetParts, collection, newVisited)
+    const resolvedTarget = this.resolveGroup(target.group, targetParts, collection, newVisited)
 
     // Merge local group with resolved target
     const merged = this.mergeGroups(resolvedTarget, group)
@@ -146,14 +142,14 @@ export class GroupExtensionResolver {
    * - Different paths = merge (both exist)
    * - Complete token replacement (not property-by-property merge)
    */
-  private mergeGroups(inherited: TokenGroup, local: TokenGroup): TokenGroup {
+  private mergeGroups(inherited: TokenGroup, local: TokenGroup, stripExtends = true): TokenGroup {
     // Start with a copy of inherited group
     const result: TokenGroup = { ...inherited }
 
     // Apply local properties and tokens
     for (const [key, value] of Object.entries(local)) {
-      // $extends is processed, don't copy it to result
-      if (key === '$extends') {
+      // Only strip $extends on the group currently being resolved; nested subgroups resolve theirs later
+      if (stripExtends && key === '$extends') {
         continue
       }
 
@@ -172,17 +168,14 @@ export class GroupExtensionResolver {
         continue
       }
 
-      // Both tokens or type mismatch (token vs group): local overrides
-      const isInheritedToken = this.isToken(inheritedValue)
-      const isLocalToken = this.isToken(value)
-
-      if (isInheritedToken || isLocalToken) {
+      // Both tokens or non-group/type mismatch: local overrides
+      if (!this.isGroup(inheritedValue) || !this.isGroup(value)) {
         result[key] = value
         continue
       }
 
-      // Both groups: deep merge recursively
-      result[key] = this.mergeGroups(inheritedValue as TokenGroup, value as TokenGroup)
+      // Both groups: deep merge recursively, preserving any unresolved child $extends
+      result[key] = this.mergeGroups(inheritedValue, value, false)
     }
 
     return result
@@ -198,10 +191,10 @@ export class GroupExtensionResolver {
       return ref.slice(1, -1).split('.')
     }
 
-    // JSON Pointer format: #/group/name (percent-decoded, then ~1 → /, then ~0 → ~)
+    // JSON Pointer format: #/group/name (RFC 6901 §6: percent-decode fragment, then split and unescape ~1/~0)
     if (ref.startsWith('#/')) {
       try {
-        return JsonPointer.decode(ref).map(String)
+        return JsonPointer.decode(decodeURIComponent(ref.slice(1))).map(String)
       } catch {
         throw new ValidationError(
           `Invalid group reference format: "${ref}". ` +
@@ -220,18 +213,34 @@ export class GroupExtensionResolver {
   }
 
   /**
-   * Find a group in the token collection by path segments
+   * Locate and classify the target node in the token collection by path segments
    */
-  private findGroup(parts: string[], collection: TokenCollection): TokenGroup | Token | null {
+  private findTarget(
+    parts: string[],
+    collection: TokenCollection,
+  ):
+    | { kind: 'missing' }
+    | { kind: 'token' }
+    | { kind: 'non-group' }
+    | { kind: 'group'; group: TokenGroup } {
     let current: unknown = collection
     for (const part of parts) {
       if (current == null || typeof current !== 'object') {
-        return null as TokenGroup | Token | null
+        return { kind: 'missing' }
       }
       current = (current as Record<string, unknown>)[part]
     }
 
-    return current as TokenGroup | Token | null
+    if (current == null) {
+      return { kind: 'missing' }
+    }
+    if (this.isToken(current)) {
+      return { kind: 'token' }
+    }
+    if (!this.isGroup(current)) {
+      return { kind: 'non-group' }
+    }
+    return { kind: 'group', group: current }
   }
 
   /**

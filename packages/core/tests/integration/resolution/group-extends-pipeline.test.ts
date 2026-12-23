@@ -23,6 +23,7 @@ import { TokenParser } from '../../../src/engine/token-parser'
 import type { LintPlugin } from '../../../src/lint/types'
 import type { ResolverDocument } from '../../../src/resolution/types'
 import type { ResolvedToken } from '@shared/token-types'
+import { cleanupTempDir, createTempDir } from '../../utils/test-helpers'
 import type { TokenCollection } from '@shared/token-types'
 
 const srgb = (red: number, green: number, blue: number) => ({
@@ -71,29 +72,34 @@ describe('$extends through the public pipeline (#80)', () => {
     })
 
     it('build() output includes tokens inherited by the extending group', async () => {
-      const result = await build({
-        resolver: inlineResolver(reportedTokens),
-        buildPath: '/tmp/test-extends-pipeline-build',
-        outputs: [
-          json({
-            name: 'json',
-            file: 'tokens.json',
-            preset: 'standalone',
-            structure: 'flat',
-            includeMetadata: false,
-          }),
-        ],
-        permutations: [{}],
-      })
+      const tempDir = await createTempDir('dispersa-extends-build-')
+      try {
+        const result = await build({
+          resolver: inlineResolver(reportedTokens),
+          buildPath: tempDir,
+          outputs: [
+            json({
+              name: 'json',
+              file: 'tokens.json',
+              preset: 'standalone',
+              structure: 'flat',
+              includeMetadata: false,
+            }),
+          ],
+          permutations: [{}],
+        })
 
-      expect(result.success).toBe(true)
-      const parsed = JSON.parse(result.outputs[0]!.content) as Record<string, unknown>
-      expect(Object.keys(parsed).sort()).toEqual([
-        'baseButton.bg',
-        'baseButton.text',
-        'primaryButton.bg',
-        'primaryButton.text',
-      ])
+        expect(result.success).toBe(true)
+        const parsed = JSON.parse(result.outputs[0]!.content) as Record<string, unknown>
+        expect(parsed).toEqual({
+          'baseButton.bg': BLUE,
+          'baseButton.text': BLUE,
+          'primaryButton.bg': RED,
+          'primaryButton.text': BLUE,
+        })
+      } finally {
+        await cleanupTempDir(tempDir)
+      }
     })
 
     it('lint() sees tokens inherited by the extending group', async () => {
@@ -254,6 +260,30 @@ describe('$extends through the public pipeline (#80)', () => {
       expect(tokenAt(tokens, 'link').$value).toEqual(BLUE)
       expect(tokenAt(tokens, 'primaryButton.text').$value).toEqual(BLUE)
     })
+
+    it('inherits at the document root', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          $extends: '{base}',
+          base: { size: { $type: 'number', $value: 1 } },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'size').$value).toBe(1)
+    })
+
+    it('keeps a local nested $extends when that subgroup also exists in the inherited group', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          fields: { height: { $type: 'number', $value: 2 } },
+          base: { field: { width: { $type: 'number', $value: 1 } } },
+          derived: { $extends: '{base}', field: { $extends: '{fields}' } },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'derived.field.width').$value).toBe(1)
+      expect(tokenAt(tokens, 'derived.field.height').$value).toBe(2)
+    })
   })
 
   describe('$type on merge', () => {
@@ -331,6 +361,45 @@ describe('$extends through the public pipeline (#80)', () => {
         ),
       ).rejects.toThrow(/is a token, not a group/)
     })
+
+    it('rejects a pointer to a scalar group property', async () => {
+      await expect(
+        resolveTokens(
+          inlineResolver({
+            base: { $description: 'Template', width: { $type: 'number', $value: 1 } },
+            derived: {
+              $extends: '#/base/$description',
+              width: { $type: 'number', $value: 2 },
+            },
+          }),
+        ),
+      ).rejects.toMatchObject({
+        name: 'ValidationError',
+        message: expect.stringMatching(/group/i),
+      })
+    })
+
+    it('preserves validation of malformed preprocessor output', async () => {
+      const tempDir = await createTempDir('dispersa-extends-preprocess-')
+      try {
+        const result = await build({
+          resolver: inlineResolver({ valid: { $type: 'number', $value: 1 } }),
+          buildPath: tempDir,
+          outputs: [json({ name: 'json', file: 'validation-output.json' })],
+          preprocessors: [
+            {
+              name: 'invalid-name',
+              preprocess: (tokens) => ({ ...tokens, 'bad.name': null }) as unknown as typeof tokens,
+            },
+          ],
+        })
+
+        expect(result.success).toBe(false)
+        expect(result.errors?.[0]?.message).toMatch(/Invalid token\/group name/)
+      } finally {
+        await cleanupTempDir(tempDir)
+      }
+    })
   })
 
   describe('JSON Pointer $extends (#/…, RFC 6901 escapes)', () => {
@@ -376,6 +445,18 @@ describe('$extends through the public pipeline (#80)', () => {
       expect(tokenAt(tokens, 'fromSpace.bg').$value).toEqual(BLUE)
       expect(tokenAt(tokens, 'fromTilde01.bg').$value).toEqual(RED)
       expect(tokenAt(tokens, 'fromEncodedTilde1.bg').$value).toEqual(GREEN)
+    })
+
+    it('decodes an encoded separator (%2F) before splitting RFC 6901 fragment segments', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          a: { b: { size: { $type: 'number', $value: 1 } } },
+          'a/b': { size: { $type: 'number', $value: 2 } },
+          derived: { $extends: '#/a%2Fb' },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'derived.size').$value).toBe(1)
     })
   })
 })
