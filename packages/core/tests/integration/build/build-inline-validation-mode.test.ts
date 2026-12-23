@@ -111,4 +111,22 @@ describe('build() with inline resolvers (#81)', () => {
     expect(result.errors ?? []).toEqual([])
     expect(result.success).toBe(true)
   })
+
+  it('guard: mode off still rejects non-resolver build-config errors', async () => {
+    const emptyOutputs = await build({
+      resolver: rootAlias,
+      buildPath,
+      validation: { mode: 'off' },
+      outputs: [],
+    })
+    expect(emptyOutputs.success).toBe(false)
+    expect(emptyOutputs.errors?.[0]?.message).toMatch(/Invalid build configuration.*outputs/i)
+
+    const emptyResolver = await build({
+      ...config(rootAlias, { mode: 'off' }),
+      resolver: '',
+    })
+    expect(emptyResolver.success).toBe(false)
+    expect(emptyResolver.errors?.[0]?.message).toMatch(/Invalid build configuration.*resolver/i)
+  })
 })
