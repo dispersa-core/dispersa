@@ -18,7 +18,7 @@ describe('metadata utilities', () => {
       css: cssComment,
       tailwind: cssComment,
       js: /^\/\/ .*$/,
-      jsdoc: /^\/\*\* (?:(?!\*\/).)* \*\/$/,
+      jsdoc: /^\/\*\*(?: (?:(?!\*\/).)* |(?:\n \* (?:(?!\*\/).)*)+\n )\*\/$/,
       swift: /^\/\/\/ .*$/,
       kotlin: /^\/\*\* (?:(?!\/\*|\*\/).)* \*\/$/,
     } satisfies Record<CommentFormat, RegExp>
@@ -50,22 +50,37 @@ describe('metadata utilities', () => {
       }
       const label = JSON.stringify(reason)
 
-      const check = (marker: string | undefined, syntax: RegExp, kind: string) => {
+      const check = (
+        marker: string | undefined,
+        syntax: RegExp,
+        kind: string,
+        multiline = false,
+      ) => {
         expect.soft(marker, `${kind}, reason ${label}`).toMatch(syntax)
-        expect.soft(marker, `${kind}, reason ${label}`).toMatch(singleLine)
+        if (!multiline) expect.soft(marker, `${kind}, reason ${label}`).toMatch(singleLine)
       }
 
       for (const format of Object.keys(commentSyntax) as CommentFormat[]) {
         const deprecationComment = buildTokenDeprecationComment(token, format)
         if (deprecated) {
-          check(deprecationComment, commentSyntax[format], `${format} deprecation comment`)
+          check(
+            deprecationComment,
+            commentSyntax[format],
+            `${format} deprecation comment`,
+            format === 'jsdoc',
+          )
         } else {
           expect.soft(deprecationComment).toBeUndefined()
         }
 
         const descriptionComment = buildTokenDescriptionComment(token, format)
         if (description) {
-          check(descriptionComment, commentSyntax[format], `${format} description comment`)
+          check(
+            descriptionComment,
+            commentSyntax[format],
+            `${format} description comment`,
+            format === 'jsdoc',
+          )
         } else {
           expect.soft(descriptionComment).toBeUndefined()
         }

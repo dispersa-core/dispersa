@@ -19,23 +19,26 @@ function encodeMetadataText(
   text: string,
   syntax: CommentFormat | 'swift-message' | 'kotlin-message',
 ): string {
-  const singleLine = text.replace(/\r\n|[\p{Cc}\u2028\u2029]/gu, ' ').trim()
+  const normalized =
+    syntax === 'jsdoc'
+      ? text.replace(/\r\n?|[\u2028\u2029]/g, '\n')
+      : text.replace(/\r\n|[\p{Cc}\u2028\u2029]/gu, ' ').trim()
 
   switch (syntax) {
     case 'css':
     case 'jsdoc':
     case 'tailwind':
-      return singleLine.replace(/\*\//g, '*\\/')
+      return normalized.replace(/\*\//g, '*\\/')
     case 'kotlin':
       // KDoc nests; split even overlapping delimiters such as /*/.
-      return singleLine.replace(/\/(?=\*)|\*(?=\/)/g, '$& ')
+      return normalized.replace(/\/(?=\*)|\*(?=\/)/g, '$& ')
     case 'js':
     case 'swift':
-      return singleLine
+      return normalized
     case 'swift-message':
-      return singleLine.replace(/[\\"]/g, '\\$&')
+      return normalized.replace(/[\\"]/g, '\\$&')
     case 'kotlin-message':
-      return singleLine.replace(/[\\"$]/g, '\\$&')
+      return normalized.replace(/[\\"$]/g, '\\$&')
   }
 }
 
@@ -58,6 +61,9 @@ function formatComment(text: string, format: CommentFormat): string {
     case 'swift':
       return `/// ${encoded}`
     case 'jsdoc':
+      return encoded.includes('\n')
+        ? `/**\n * ${encoded.replaceAll('\n', '\n * ')}\n */`
+        : `/** ${encoded} */`
     case 'kotlin':
       return `/** ${encoded} */`
   }

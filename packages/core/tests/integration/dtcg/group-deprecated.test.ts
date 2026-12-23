@@ -79,16 +79,18 @@ function expectAttachedMarkers(
   declaration: string,
   markers: string[],
 ) {
-  const lines = content.split('\n').map((line) => line.trimStart())
-  const index = lines.findIndex((line) => line.startsWith(declaration))
-  expect(index, `${file}: missing ${declaration}`).toBeGreaterThanOrEqual(markers.length)
+  const lines = content.split('\n')
+  const index = lines.findIndex((line) => line.trimStart().startsWith(declaration))
+  expect(index, `${file}: missing ${declaration}`).toBeGreaterThanOrEqual(0)
+  const indent = lines[index]!.match(/^\s*/)?.[0] ?? ''
   expect(
     lines.slice(index - markers.length, index),
     `${file}: markers above ${declaration}`,
-  ).toEqual(markers)
-  expect(lines[index - markers.length - 1] ?? '', `${file}: unexpected extra marker`).not.toMatch(
-    /^(?:\/\*|\/\/|@available\(|@Deprecated\b)/,
-  )
+  ).toEqual(markers.map((marker) => indent + marker))
+  expect(
+    lines[index - markers.length - 1]?.trimStart() ?? '',
+    `${file}: unexpected extra marker`,
+  ).not.toMatch(/^(?:\/\*|\/\/|@available\(|@Deprecated\b)/)
 }
 
 describe('group $deprecated propagation (#83, DTCG 2025.10 §6.3.1)', () => {
@@ -699,9 +701,10 @@ describe('group $deprecated propagation (#83, DTCG 2025.10 §6.3.1)', () => {
         kdoc?: string
         swiftMessage?: string
         kotlinMessage?: string
+        jsdocLines?: string[]
       }[] = [
         { kind: 'empty', reason: '' },
-        { kind: 'whitespace only', reason: ' \r\n\t ', plain: '' },
+        { kind: 'whitespace only', reason: ' \r\n\t ', plain: '', jsdocLines: [' ', '\t '] },
         { kind: 'boolean true', reason: true },
         { kind: 'description without deprecation', reason: false, description: 'Supported token.' },
         { kind: 'absent', reason: undefined },
@@ -725,8 +728,11 @@ describe('group $deprecated propagation (#83, DTCG 2025.10 §6.3.1)', () => {
         },
         {
           kind: 'line separators and controls',
-          reason: 'a\rb\nc\r\nd\u2028e\u2029f\u0000g\u000ch\u007fi',
-          plain: 'a b c d e f g h i',
+          reason: 'a\rb\nc\r\n\r\nd\u2028e\u2029  f\u0000g\u000ch\u007fi */',
+          plain: 'a b c  d e   f g h i */',
+          block: String.raw`a b c  d e   f g h i *\/`,
+          kdoc: 'a b c  d e   f g h i * /',
+          jsdocLines: ['a', 'b', 'c', '', 'd', 'e', '  f\u0000g\u000ch\u007fi *\\/'],
         },
       ]
 
@@ -830,13 +836,13 @@ describe('group $deprecated propagation (#83, DTCG 2025.10 §6.3.1)', () => {
 
         const types = renderTypes(tokens, { includeValues: true })
         expectParseableScript('tokens.d.ts', types)
+        const jsdocMarkers = entry.jsdocLines
+          ? ['/**', ...entry.jsdocLines.map((line) => ` * ${line}`), ' */']
+          : description
+            ? [`/** ${block} */`]
+            : []
         for (const declaration of ['"legacy.size": number', 'size: number']) {
-          expectAttachedMarkers(
-            'tokens.d.ts',
-            types,
-            declaration,
-            description ? [`/** ${block} */`] : [],
-          )
+          expectAttachedMarkers('tokens.d.ts', types, declaration, jsdocMarkers)
         }
       })
 
