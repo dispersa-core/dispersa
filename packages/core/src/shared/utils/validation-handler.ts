@@ -8,6 +8,26 @@
 import type { ValidationMode, ValidationOptions } from '@shared/types/validation'
 
 /**
+ * Escape ASCII/Unicode control characters so untrusted token or resolver names
+ * cannot forge additional log lines or inject terminal escape sequences.
+ */
+function sanitizeLogMessage(message: string): string {
+  // eslint-disable-next-line no-control-regex
+  return message.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, (ch) => {
+    switch (ch) {
+      case '\n':
+        return '\\n'
+      case '\r':
+        return '\\r'
+      case '\t':
+        return '\\t'
+      default:
+        return `\\u${ch.charCodeAt(0).toString(16).padStart(4, '0')}`
+    }
+  })
+}
+
+/**
  * Centralized validation handler that all components share.
  *
  * Caches the warning handler and mode at construction time so that
@@ -43,7 +63,7 @@ export class ValidationHandler {
     }
     if (this.mode === 'warn') {
       // eslint-disable-next-line no-console
-      console.warn(`[WARN] ${error.message}`)
+      console.warn(`[WARN] ${sanitizeLogMessage(error.message)}`)
     }
   }
 
@@ -55,6 +75,6 @@ export class ValidationHandler {
       return
     }
     // eslint-disable-next-line no-console
-    console.warn(`[WARN] ${message}`)
+    console.warn(`[WARN] ${sanitizeLogMessage(message)}`)
   }
 }

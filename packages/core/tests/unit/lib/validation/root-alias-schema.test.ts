@@ -1,5 +1,5 @@
 /**
- * @fileoverview curlyBraceReference schema pattern vs `$root` aliases (#81)
+ * @fileoverview curlyBraceReference schema pattern vs `$root` aliases
  *
  * DTCG 2025.10 §6.7.2: a group's root token path includes `$root`, so an alias
  * to it is `{group.$root}`. The schema regex must accept a trailing `$root`
@@ -16,7 +16,7 @@ const px = { value: 1, unit: 'px' }
 const aliasErrors = (validator: SchemaValidator, reference: string) =>
   validator.validateToken({ $type: 'color', $value: reference })
 
-describe('curlyBraceReference pattern and $root aliases (#81)', () => {
+describe('curlyBraceReference pattern and $root aliases', () => {
   let validator: SchemaValidator
 
   beforeEach(() => {
@@ -143,6 +143,13 @@ describe('curlyBraceReference pattern and $root aliases (#81)', () => {
       'brand.$root}',
     ])('rejects %s', (reference) => {
       expect(aliasErrors(validator, reference).length).toBeGreaterThan(0)
+    })
+
+    it('rejects {group.$root} in $extends at group and root format levels', () => {
+      expect(validator.validateGroup({ $extends: '{parent.$root}' }).length).toBeGreaterThan(0)
+      expect(validator.validate('format', { $extends: '{parent.$root}' }).length).toBeGreaterThan(0)
+      expect(validator.validateGroup({ $extends: '{parent.child}' })).toHaveLength(0)
+      expect(validator.validate('format', { $extends: '{parent.child}' })).toHaveLength(0)
     })
   })
 })

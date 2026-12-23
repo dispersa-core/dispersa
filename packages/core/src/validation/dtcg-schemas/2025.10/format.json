@@ -26,7 +26,7 @@
     "$extends": {
       "oneOf": [
         {
-          "$ref": "#/definitions/curlyBraceReference"
+          "$ref": "#/definitions/curlyBraceGroupReference"
         },
         {
           "$ref": "#/definitions/jsonPointerReference"
@@ -69,6 +69,12 @@
       "type": "string",
       "pattern": "^\\{[^${}.][^{}.]*(\\.[^${}.][^{}.]*)*(\\.\\$root)?\\}$",
       "description": "Curly brace reference (e.g., '{tokenName}', '{group.nested.token}', or '{group.$root}')"
+    },
+    "curlyBraceGroupReference": {
+      "title": "Curly Brace Group Reference",
+      "type": "string",
+      "pattern": "^\\{[^${}.][^{}.]*(\\.[^${}.][^{}.]*)*\\}$",
+      "description": "Curly brace reference to a group (e.g., '{group}' or '{group.nested}')"
     },
     "jsonPointerReference": {
       "title": "JSON Pointer Reference",

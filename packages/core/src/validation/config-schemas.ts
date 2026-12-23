@@ -6,7 +6,11 @@
  * Types are automatically generated from these schemas using json-schema-to-ts.
  */
 
-import type { FromSchema } from 'json-schema-to-ts'
+import type { FromSchema, JSONSchema } from 'json-schema-to-ts'
+
+import { resolverSchema } from './schemas'
+
+const resolverSchemaRef = resolverSchema as unknown as JSONSchema
 
 /**
  * Base plugin properties shared across all plugin types
@@ -403,14 +407,17 @@ export const outputConfigSchema = {
  * Dispersa Options Schema
  *
  * Validates constructor options for Dispersa instance.
- * Inline resolver document contents are validated by ResolverParser so validation.mode is honoured.
+ * When resolver is an object, it's validated against the resolver schema via $ref.
  */
 export const dispersaOptionsSchema = {
   $schema: 'http://json-schema.org/draft-07/schema#',
   type: 'object',
   properties: {
     resolver: {
-      oneOf: [{ type: 'string', minLength: 1 }, { type: 'object' }],
+      oneOf: [
+        { type: 'string', minLength: 1 },
+        resolverSchemaRef, // Reference to resolver schema for inline ResolverDocument objects
+      ],
       description:
         'Default resolver configuration - file path or ResolverDocument object (optional if provided at build time)',
     },

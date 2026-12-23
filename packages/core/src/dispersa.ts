@@ -66,6 +66,19 @@ function validateBuildConfig(validator: SchemaValidator, config: BuildConfig): v
     )
   }
 
+  if (
+    typeof config.resolver === 'object' &&
+    config.resolver !== null &&
+    (config.validation?.mode ?? 'error') === 'error'
+  ) {
+    const resolverErrors = validator.validateResolver(config.resolver)
+    if (resolverErrors.length > 0) {
+      throw new ConfigurationError(
+        `Invalid build configuration: ${validator.getErrorMessage(resolverErrors)}`,
+      )
+    }
+  }
+
   for (const output of config.outputs) {
     const outputErrors = validator.validateOutputConfig(output)
     if (outputErrors.length > 0) {

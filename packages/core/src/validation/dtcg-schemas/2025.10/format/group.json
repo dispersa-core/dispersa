@@ -20,7 +20,7 @@
     "$extends": {
       "oneOf": [
         {
-          "$ref": "../format.json#/definitions/curlyBraceReference"
+          "$ref": "../format.json#/definitions/curlyBraceGroupReference"
         },
         {
           "$ref": "../format.json#/definitions/jsonPointerReference"

@@ -1,5 +1,5 @@
 /**
- * @fileoverview `{group.$root}` aliases through resolveTokens/lint with inline resolvers (#81)
+ * @fileoverview `{group.$root}` aliases through resolveTokens/lint with inline resolvers
  *
  * DTCG 2025.10 §6.7.2: an alias to a group's root token is `{group.$root}`.
  * Every structural position must resolve under the default validation mode,
@@ -8,7 +8,8 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { lint, resolveTokens } from '../../../src/dispersa'
+import { build, buildOrThrow, lint, resolveTokens } from '../../../src/dispersa'
+import { json } from '../../../src/index'
 import { TokenReferenceError } from '../../../src/shared/errors/index'
 import type { ResolverDocument } from '../../../src/resolution/types'
 import { cleanupTempDir, createTempDir, writeTempFile } from '../../utils/test-helpers'
@@ -30,7 +31,7 @@ const resolverOf = (sets: Record<string, Source[]>): ResolverDocument =>
 const values = (tokens: Record<string, { $value?: unknown }>) =>
   Object.fromEntries(Object.entries(tokens).map(([k, v]) => [k, v.$value]))
 
-describe('{group.$root} aliases with inline token sets (#81)', () => {
+describe('{group.$root} aliases with inline token sets', () => {
   describe('structural positions (default validation mode)', () => {
     it('nested group: {color.action.brand.$root} with an own $type', async () => {
       const resolver = resolverOf({
@@ -285,6 +286,34 @@ describe('{group.$root} aliases with inline token sets (#81)', () => {
 
     it('lint throws TokenReferenceError as well', async () => {
       await expect(lint({ resolver: rootless })).rejects.toBeInstanceOf(TokenReferenceError)
+    })
+
+    it('build rejects with TokenReferenceError in default mode', async () => {
+      const dir = await createTempDir('dispersa-rootless-build-')
+      try {
+        const buildConfig = {
+          resolver: rootless,
+          buildPath: dir,
+          permutations: [{}],
+          outputs: [
+            json({
+              name: 'json',
+              file: 'tokens.json',
+              preset: 'standalone',
+              structure: 'flat',
+            }),
+          ],
+        }
+
+        await expect(buildOrThrow(buildConfig)).rejects.toBeInstanceOf(TokenReferenceError)
+
+        const result = await build(buildConfig)
+        expect(result.success).toBe(false)
+        expect(result.errors?.[0]?.code).toBe('TOKEN_REFERENCE')
+        expect(result.errors?.[0]?.message).toContain("'c.b'")
+      } finally {
+        await cleanupTempDir(dir)
+      }
     })
   })
 })
