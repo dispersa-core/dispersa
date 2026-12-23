@@ -111,10 +111,12 @@ export class ResolverParser {
     }
 
     // Validate if enabled
-    const resolverErrors = this.validator.validateResolver(data)
-    if (resolverErrors.length > 0) {
-      const errorMessage = this.validator.getErrorMessage(resolverErrors)
-      this.handleValidationIssue(`Invalid resolver document${contextMsg}: ${errorMessage}`)
+    if (this.validationHandler.shouldValidate()) {
+      const resolverErrors = this.validator.validateResolver(data)
+      if (resolverErrors.length > 0) {
+        const errorMessage = this.validator.getErrorMessage(resolverErrors)
+        this.handleValidationIssue(`Invalid resolver document${contextMsg}: ${errorMessage}`)
+      }
     }
 
     const resolver = data as ResolverDocument

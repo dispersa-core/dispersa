@@ -441,7 +441,7 @@ export const dispersaOptionsSchema = {
  *
  * Validates complete build configuration including outputs array,
  * global transforms, preprocessors, and permutations.
- * When resolver is an object, it's validated against the resolver schema via $ref.
+ * Inline resolver document contents are validated by ResolverParser so validation.mode is honoured.
  */
 export const buildConfigSchema = {
   $schema: 'http://json-schema.org/draft-07/schema#',
@@ -510,10 +510,7 @@ export const buildConfigSchema = {
     },
     // Can also include DispersaOptions fields
     resolver: {
-      oneOf: [
-        { type: 'string', minLength: 1 },
-        resolverSchemaRef, // Reference to resolver schema for inline ResolverDocument objects
-      ],
+      oneOf: [{ type: 'string', minLength: 1 }, { type: 'object' }],
       description: 'Resolver configuration - file path or ResolverDocument object',
     },
     buildPath: { type: 'string' },
