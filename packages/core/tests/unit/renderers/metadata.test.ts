@@ -18,6 +18,7 @@ describe('metadata utilities', () => {
       css: cssComment,
       tailwind: cssComment,
       js: /^\/\/ .*$/,
+      jsdoc: /^\/\*\* (?:(?!\*\/).)* \*\/$/,
       swift: /^\/\/\/ .*$/,
       kotlin: /^\/\*\* (?:(?!\/\*|\*\/).)* \*\/$/,
     } satisfies Record<CommentFormat, RegExp>

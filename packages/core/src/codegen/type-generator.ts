@@ -9,6 +9,7 @@
  * statement, so generated definitions reflect the real resolved token shapes.
  */
 
+import { buildTokenDescriptionComment } from '@outputs/metadata'
 import type { ResolvedTokens, ResolvedToken, TokenType } from '@shared/token-types'
 
 /**
@@ -159,8 +160,9 @@ export class TypeGenerator {
     )
 
     for (const [name, token] of entries) {
-      if (token.$description) {
-        lines.push(`  /** ${token.$description} */`)
+      const comment = buildTokenDescriptionComment(token, 'jsdoc')
+      if (comment) {
+        lines.push(`  ${comment}`)
       }
 
       const valueType = this.inferValueType(token)
@@ -242,8 +244,9 @@ export class TypeGenerator {
     for (const [key, value] of entries) {
       if (this.isToken(value)) {
         const token = value
-        if (token.$description) {
-          lines.push(`${indentStr}/** ${token.$description} */`)
+        const comment = buildTokenDescriptionComment(token, 'jsdoc')
+        if (comment) {
+          lines.push(`${indentStr}${comment}`)
         }
 
         const valueType = this.inferValueType(token)

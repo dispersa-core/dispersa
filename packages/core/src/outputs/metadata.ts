@@ -12,7 +12,7 @@
 
 import type { ResolvedToken } from '@shared/token-types'
 
-export type CommentFormat = 'css' | 'js' | 'swift' | 'kotlin' | 'tailwind'
+export type CommentFormat = 'css' | 'js' | 'jsdoc' | 'swift' | 'kotlin' | 'tailwind'
 
 /** Encodes metadata text for its source context without changing the token. */
 function encodeMetadataText(
@@ -23,6 +23,7 @@ function encodeMetadataText(
 
   switch (syntax) {
     case 'css':
+    case 'jsdoc':
     case 'tailwind':
       return singleLine.replace(/\*\//g, '*\\/')
     case 'kotlin':
@@ -56,6 +57,7 @@ function formatComment(text: string, format: CommentFormat): string {
       return `// ${encoded}`
     case 'swift':
       return `/// ${encoded}`
+    case 'jsdoc':
     case 'kotlin':
       return `/** ${encoded} */`
   }

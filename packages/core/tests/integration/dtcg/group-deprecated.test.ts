@@ -18,7 +18,18 @@ import prettier from 'prettier'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
-import { android, build, css, ios, js, json, lint, resolveTokens, tailwind } from '../../../src'
+import {
+  android,
+  build,
+  css,
+  ios,
+  js,
+  json,
+  lint,
+  renderTypes,
+  resolveTokens,
+  tailwind,
+} from '../../../src'
 import { recommendedConfig } from '../../../src/lint'
 import type { OutputConfig } from '@outputs/types'
 import type { ResolverDocument } from '../../../src/resolution/types'
@@ -50,6 +61,35 @@ const tokenAt = (tokens: Record<string, ResolvedToken>, name: string): ResolvedT
 /** DTCG: `false`/absent both mean "not deprecated". */
 const isDeprecated = (token: ResolvedToken): boolean =>
   token.$deprecated != null && token.$deprecated !== false
+
+function expectParseableScript(file: string, content: string) {
+  const source = ts.createSourceFile(file, content, ts.ScriptTarget.ESNext)
+  const { parseDiagnostics } = source as ts.SourceFile & {
+    parseDiagnostics: readonly ts.Diagnostic[]
+  }
+  expect(
+    parseDiagnostics.map((d) => d.messageText),
+    file,
+  ).toEqual([])
+}
+
+function expectAttachedMarkers(
+  file: string,
+  content: string,
+  declaration: string,
+  markers: string[],
+) {
+  const lines = content.split('\n').map((line) => line.trimStart())
+  const index = lines.findIndex((line) => line.startsWith(declaration))
+  expect(index, `${file}: missing ${declaration}`).toBeGreaterThanOrEqual(markers.length)
+  expect(
+    lines.slice(index - markers.length, index),
+    `${file}: markers above ${declaration}`,
+  ).toEqual(markers)
+  expect(lines[index - markers.length - 1] ?? '', `${file}: unexpected extra marker`).not.toMatch(
+    /^(?:\/\*|\/\/|@available\(|@Deprecated\b)/,
+  )
+}
 
 describe('group $deprecated propagation (#83, DTCG 2025.10 §6.3.1)', () => {
   describe('document root / top-level group', () => {
@@ -650,6 +690,156 @@ describe('group $deprecated propagation (#83, DTCG 2025.10 §6.3.1)', () => {
     })
 
     describe('output boundary escaping for group `$deprecated` reasons', () => {
+      const hostileReasons: {
+        kind: string
+        reason: string | boolean | undefined
+        description?: string
+        plain?: string
+        block?: string
+        kdoc?: string
+        swiftMessage?: string
+        kotlinMessage?: string
+      }[] = [
+        { kind: 'empty', reason: '' },
+        { kind: 'whitespace only', reason: ' \r\n\t ', plain: '' },
+        { kind: 'boolean true', reason: true },
+        { kind: 'description without deprecation', reason: false, description: 'Supported token.' },
+        { kind: 'absent', reason: undefined },
+        {
+          kind: 'balanced comment delimiters',
+          reason: 'Use /* new */ token.',
+          block: String.raw`Use /* new *\/ token.`,
+          kdoc: 'Use / * new * / token.',
+        },
+        {
+          kind: 'overlapping comment delimiters',
+          reason: 'Use /*/ and */* notation.',
+          block: String.raw`Use /*\/ and *\/* notation.`,
+          kdoc: 'Use / * / and * / * notation.',
+        },
+        {
+          kind: 'quotes, backslashes and interpolation',
+          reason: 'Use "quotes", \\(value), $value and ${value}.',
+          swiftMessage: 'Use \\"quotes\\", \\\\(value), $value and ${value}.',
+          kotlinMessage: 'Use \\"quotes\\", \\\\(value), \\$value and \\${value}.',
+        },
+        {
+          kind: 'line separators and controls',
+          reason: 'a\rb\nc\r\nd\u2028e\u2029f\u0000g\u000ch\u007fi',
+          plain: 'a b c d e f g h i',
+        },
+      ]
+
+      it.each(hostileReasons)('renders attached, valid metadata for $kind', async (entry) => {
+        const { reason } = entry
+        const description = entry.description ?? (typeof reason === 'string' ? reason : undefined)
+        const resolver = inlineResolver({
+          legacy: {
+            $type: 'number',
+            $deprecated: reason,
+            size: { $value: 4, $description: description },
+          },
+        })
+        const standalone = { preset: 'standalone' } as const
+        const kotlin = { ...standalone, packageName: 'com.example' }
+        const result = await build({
+          resolver,
+          permutations: [{}],
+          outputs: [
+            css({ name: 'css', ...standalone }),
+            tailwind({ name: 'tailwind', ...standalone }),
+            js({ name: 'js', ...standalone, structure: 'flat' }),
+            ios({ name: 'ios', ...standalone }),
+            android({ name: 'android', ...kotlin }),
+            android({ name: 'android-flat', ...kotlin, structure: 'flat' }),
+            json({ name: 'json', ...standalone, structure: 'flat', includeMetadata: true }),
+          ],
+        })
+        expect(result.errors ?? []).toEqual([])
+        expect(result.success).toBe(true)
+        const rendered = Object.fromEntries(
+          result.outputs.map(({ name, content }) => [name, content]),
+        )
+        const deprecated = reason !== undefined && reason !== false
+        const plain = entry.plain ?? description ?? ''
+        const block = entry.block ?? plain
+        const kdoc = entry.kdoc ?? plain
+        const label = (text: string) =>
+          reason === true || reason === ''
+            ? 'DEPRECATED'
+            : text
+              ? `DEPRECATED: ${text}`
+              : 'DEPRECATED:'
+        const commentMarkers = (comment: (text: string) => string, text: string) => [
+          ...(deprecated ? [comment(label(text))] : []),
+          ...(description ? [comment(text)] : []),
+        ]
+
+        for (const [target, declaration] of [
+          ['css', '--legacy-size: 4;'],
+          ['tailwind', '--number-legacy-size: 4;'],
+        ] as const) {
+          const content = rendered[target]!
+          await expect(prettier.format(content, { parser: 'css' })).resolves.toContain(declaration)
+          expectAttachedMarkers(
+            target,
+            content,
+            declaration,
+            commentMarkers((text) => `/* ${text} */`, block),
+          )
+        }
+
+        expectParseableScript('tokens.js', rendered.js!)
+        expectAttachedMarkers(
+          'tokens.js',
+          rendered.js!,
+          "'legacy.size': 4",
+          commentMarkers((text) => `// ${text}`.trimEnd(), plain),
+        )
+
+        const swiftMessage = entry.swiftMessage ?? plain
+        const swiftAttribute = swiftMessage
+          ? `@available(*, deprecated, message: "${swiftMessage}")`
+          : '@available(*, deprecated)'
+        expectAttachedMarkers('Tokens.swift', rendered.ios!, 'public static let size', [
+          ...(description ? [`/// ${plain}`] : []),
+          ...(deprecated ? [swiftAttribute] : []),
+        ])
+
+        const kotlinMessage = entry.kotlinMessage ?? plain
+        const kotlinMarkers = [
+          ...(description ? [`/** ${kdoc} */`] : []),
+          ...(deprecated ? [`@Deprecated(message = "${kotlinMessage}")`] : []),
+        ]
+        for (const target of ['android', 'android-flat']) {
+          expectAttachedMarkers(target, rendered[target]!, 'val size:', kotlinMarkers)
+        }
+
+        const tokens = await resolveTokens(resolver)
+        const token = tokenAt(tokens, 'legacy.size')
+        const parsed = JSON.parse(rendered.json!) as Record<
+          string,
+          { $deprecated?: unknown; $description?: unknown }
+        >
+        expect(token.$description).toBe(description)
+        expect(isDeprecated(token)).toBe(deprecated)
+        if (deprecated) expect(token.$deprecated).toBe(reason)
+        expect(parsed['legacy.size']).toMatchObject({ $value: 4 })
+        expect(parsed['legacy.size']?.$deprecated).toBe(deprecated ? reason : undefined)
+        expect(parsed['legacy.size']?.$description).toBe(description || undefined)
+
+        const types = renderTypes(tokens, { includeValues: true })
+        expectParseableScript('tokens.d.ts', types)
+        for (const declaration of ['"legacy.size": number', 'size: number']) {
+          expectAttachedMarkers(
+            'tokens.d.ts',
+            types,
+            declaration,
+            description ? [`/** ${block} */`] : [],
+          )
+        }
+      })
+
       it('preserves the original reason verbatim on resolved tokens and JSON metadata', async () => {
         const reason = 'Use "semantic" /* note */\nSee $docs'
         const source = { legacy: { $type: 'color', $deprecated: reason, brand: { $value: BLUE } } }
@@ -743,17 +933,7 @@ describe('group $deprecated propagation (#83, DTCG 2025.10 §6.3.1)', () => {
           },
         )
 
-        const sourceFile = ts.createSourceFile(
-          'tokens.js',
-          content,
-          ts.ScriptTarget.ESNext,
-          true,
-          ts.ScriptKind.JS,
-        )
-        const diagnostics = (
-          sourceFile as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] }
-        ).parseDiagnostics
-        expect(diagnostics.map((d) => d.messageText)).toEqual([])
+        expectParseableScript('tokens.js', content)
       })
 
       it('CSS escapes comment terminators in deprecation reasons to produce valid CSS', async () => {
