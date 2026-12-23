@@ -1,0 +1,612 @@
+/**
+ * @license MIT
+ * Copyright (c) 2025-present Dispersa
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+/**
+ * @fileoverview Group-level `$deprecated` propagation through the public API (#83)
+ *
+ * DTCG 2025.10 §6.3.1: a group's `$deprecated` "extends to all child tokens within the group
+ * unless explicitly overridden" (`false` = "NOT deprecated (may override parent group
+ * defaults)"). §6.4.3: `$extends` inherits "all tokens and properties" of the target group.
+ *
+ * `TokenParser.flatten` threads `$type` through nested groups but never `$deprecated`, so every
+ * test marked RED below fails on the current code while the guard tests (GREEN) pin behaviour
+ * that is already correct and must survive the fix.
+ */
+
+import { describe, expect, it } from 'vitest'
+
+import { android, build, css, ios, js, json, lint, resolveTokens, tailwind } from '../../../src'
+import { recommendedConfig } from '../../../src/lint'
+import type { OutputConfig } from '@outputs/types'
+import type { ResolverDocument } from '../../../src/resolution/types'
+import type { ResolvedToken } from '@shared/token-types'
+import { cleanupTempDir, createTempDir } from '../../utils/test-helpers'
+
+const BLUE = { colorSpace: 'srgb', components: [0, 0.4, 0.8] }
+const RED = { colorSpace: 'srgb', components: [0.86, 0.15, 0.15] }
+const GREEN = { colorSpace: 'srgb', components: [0, 0.6, 0.2] }
+
+const inlineResolver = (...sources: Array<Record<string, unknown>>): ResolverDocument => ({
+  version: '2025.10',
+  sets: { main: { sources } },
+  resolutionOrder: [{ $ref: '#/sets/main' }],
+})
+
+/** One set per entry, applied in order (later sets override earlier ones). */
+const multiSetResolver = (...sets: Array<Record<string, unknown>>): ResolverDocument => ({
+  version: '2025.10',
+  sets: Object.fromEntries(sets.map((source, i) => [`set${i}`, { sources: [source] }])),
+  resolutionOrder: sets.map((_, i) => ({ $ref: `#/sets/set${i}` })),
+})
+
+const tokenAt = (tokens: Record<string, ResolvedToken>, name: string): ResolvedToken => {
+  expect(Object.keys(tokens), `token "${name}" is missing`).toContain(name)
+  return tokens[name]!
+}
+
+/** DTCG: `false`/absent both mean "not deprecated". */
+const isDeprecated = (token: ResolvedToken): boolean =>
+  token.$deprecated != null && token.$deprecated !== false
+
+describe('group $deprecated propagation (#83, DTCG 2025.10 §6.3.1)', () => {
+  describe('document root / top-level group', () => {
+    it('RED: string on a top-level group reaches its child token (reported case)', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          legacy: { $type: 'color', $deprecated: 'Use semantic', brand: { $value: BLUE } },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'legacy.brand').$deprecated).toBe('Use semantic')
+    })
+
+    it('RED: boolean `true` on a top-level group reaches every child token', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          legacy: {
+            $type: 'color',
+            $deprecated: true,
+            brand: { $value: BLUE },
+            accent: { $value: RED },
+          },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'legacy.brand').$deprecated).toBe(true)
+      expect(tokenAt(tokens, 'legacy.accent').$deprecated).toBe(true)
+    })
+
+    it('RED: `$root` token inside a deprecated group is deprecated too', async () => {
+      // §6.2: `$root` is a token of the group, so §6.3.1 "all child tokens" covers it.
+      const tokens = await resolveTokens(
+        inlineResolver({
+          legacy: {
+            $type: 'color',
+            $deprecated: 'Use semantic',
+            $root: { $value: BLUE },
+            brand: { $value: RED },
+          },
+        }),
+      )
+
+      // `$root` is stripped from the name by the pipeline
+      expect(tokenAt(tokens, 'legacy').$deprecated).toBe('Use semantic')
+      expect(tokenAt(tokens, 'legacy.brand').$deprecated).toBe('Use semantic')
+    })
+
+    it('GREEN guard: tokens outside the deprecated group stay not deprecated', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          legacy: { $type: 'color', $deprecated: 'Use semantic', brand: { $value: BLUE } },
+          current: { $type: 'color', brand: { $value: RED } },
+          loose: { $type: 'color', $value: GREEN },
+        }),
+      )
+
+      expect(isDeprecated(tokenAt(tokens, 'current.brand'))).toBe(false)
+      expect(isDeprecated(tokenAt(tokens, 'loose'))).toBe(false)
+    })
+
+    it('RED: `$extends` at the document root inherits the base group `$deprecated` (like `$type`)', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          $extends: '{base}',
+          base: { $type: 'color', $deprecated: 'Use semantic', brand: { $value: BLUE } },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'base.brand').$deprecated).toBe('Use semantic')
+      expect(tokenAt(tokens, 'brand').$deprecated).toBe('Use semantic')
+    })
+  })
+
+  describe('nested groups', () => {
+    it('RED: deprecated grandparent reaches a token two levels down', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          legacy: {
+            $type: 'color',
+            $deprecated: 'Use semantic',
+            brand: { primary: { $value: BLUE } },
+          },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'legacy.brand.primary').$deprecated).toBe('Use semantic')
+    })
+
+    it('RED: deprecated group nested inside a plain group reaches its tokens', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          color: {
+            $type: 'color',
+            fresh: { $value: GREEN },
+            old: { $deprecated: true, deep: { brand: { $value: BLUE } } },
+          },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'color.old.deep.brand').$deprecated).toBe(true)
+      expect(isDeprecated(tokenAt(tokens, 'color.fresh'))).toBe(false)
+    })
+  })
+
+  describe('chained groups and token overrides', () => {
+    it('RED: an intermediate group string overrides the grandparent string', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          outer: {
+            $type: 'color',
+            $deprecated: 'outer reason',
+            direct: { $value: BLUE },
+            mid: { $deprecated: 'mid reason', leaf: { $value: RED } },
+          },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'outer.direct').$deprecated).toBe('outer reason')
+      expect(tokenAt(tokens, 'outer.mid.leaf').$deprecated).toBe('mid reason')
+    })
+
+    it('RED: a group deprecated again below an un-deprecating group wins again', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          a: {
+            $type: 'color',
+            $deprecated: 'a reason',
+            b: { $deprecated: false, c: { $deprecated: 'c reason', leaf: { $value: BLUE } } },
+          },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'a.b.c.leaf').$deprecated).toBe('c reason')
+    })
+
+    it('GREEN guard: intermediate `$deprecated: false` un-deprecates its tokens', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          outer: {
+            $type: 'color',
+            $deprecated: 'outer reason',
+            mid: { $deprecated: false, leaf: { $value: RED }, deeper: { leaf: { $value: GREEN } } },
+          },
+        }),
+      )
+
+      // Not deprecated: `false` or absent are both valid readings of §6.3.1
+      expect(isDeprecated(tokenAt(tokens, 'outer.mid.leaf'))).toBe(false)
+      expect(isDeprecated(tokenAt(tokens, 'outer.mid.deeper.leaf'))).toBe(false)
+    })
+
+    it('RED: sibling of an un-deprecating group is still deprecated by the outer group', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          outer: {
+            $type: 'color',
+            $deprecated: 'outer reason',
+            keep: { $value: BLUE },
+            mid: { $deprecated: false, leaf: { $value: RED } },
+          },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'outer.keep').$deprecated).toBe('outer reason')
+      expect(isDeprecated(tokenAt(tokens, 'outer.mid.leaf'))).toBe(false)
+    })
+
+    it('GREEN guard: token-level `$deprecated: false` wins over a deprecated group', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          legacy: {
+            $type: 'color',
+            $deprecated: 'Use semantic',
+            revived: { $deprecated: false, $value: BLUE },
+          },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'legacy.revived').$deprecated).toBe(false)
+    })
+
+    it('GREEN guard: token-level string wins over a deprecated group', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          legacy: {
+            $type: 'color',
+            $deprecated: 'group reason',
+            special: { $deprecated: 'token reason', $value: BLUE },
+          },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'legacy.special').$deprecated).toBe('token reason')
+    })
+
+    it('RED: only the overriding token differs, its siblings still inherit', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          legacy: {
+            $type: 'color',
+            $deprecated: 'group reason',
+            revived: { $deprecated: false, $value: BLUE },
+            plain: { $value: RED },
+          },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'legacy.revived').$deprecated).toBe(false)
+      expect(tokenAt(tokens, 'legacy.plain').$deprecated).toBe('group reason')
+    })
+
+    it('GREEN guard: `$deprecated: false` on a group leaves its tokens not deprecated', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({ fresh: { $type: 'color', $deprecated: false, brand: { $value: BLUE } } }),
+      )
+
+      expect(isDeprecated(tokenAt(tokens, 'fresh.brand'))).toBe(false)
+    })
+  })
+
+  describe('cross-source (group metadata and tokens from different sources)', () => {
+    it('RED: tokens added to a deprecated group by a later source in the same set', async () => {
+      const resolver = inlineResolver(
+        { legacy: { $type: 'color', $deprecated: 'Use semantic', first: { $value: BLUE } } },
+        { legacy: { second: { $type: 'color', $value: RED } } },
+      )
+
+      const tokens = await resolveTokens(resolver)
+
+      expect(tokenAt(tokens, 'legacy.first').$deprecated).toBe('Use semantic')
+      expect(tokenAt(tokens, 'legacy.second').$deprecated).toBe('Use semantic')
+    })
+
+    it('RED: tokens added to a deprecated group by a later set', async () => {
+      const tokens = await resolveTokens(
+        multiSetResolver(
+          { legacy: { $type: 'color', $deprecated: 'Use semantic', first: { $value: BLUE } } },
+          { legacy: { second: { $type: 'color', $value: RED } } },
+        ),
+      )
+
+      expect(tokenAt(tokens, 'legacy.second').$deprecated).toBe('Use semantic')
+    })
+
+    it('RED: group deprecated in a later set reaches tokens defined by an earlier set', async () => {
+      const tokens = await resolveTokens(
+        multiSetResolver(
+          { legacy: { $type: 'color', first: { $value: BLUE } } },
+          { legacy: { $deprecated: 'Now deprecated' } },
+        ),
+      )
+
+      expect(tokenAt(tokens, 'legacy.first').$deprecated).toBe('Now deprecated')
+    })
+
+    it('RED: later set replaces the group reason, the new one reaches earlier tokens', async () => {
+      const tokens = await resolveTokens(
+        multiSetResolver(
+          { legacy: { $type: 'color', $deprecated: 'old reason', first: { $value: BLUE } } },
+          { legacy: { $deprecated: 'new reason' } },
+        ),
+      )
+
+      expect(tokenAt(tokens, 'legacy.first').$deprecated).toBe('new reason')
+    })
+
+    it('GREEN guard: later set un-deprecates the group with `$deprecated: false`', async () => {
+      const tokens = await resolveTokens(
+        multiSetResolver(
+          { legacy: { $type: 'color', $deprecated: 'old reason', first: { $value: BLUE } } },
+          { legacy: { $deprecated: false, second: { $type: 'color', $value: RED } } },
+        ),
+      )
+
+      expect(isDeprecated(tokenAt(tokens, 'legacy.first'))).toBe(false)
+      expect(isDeprecated(tokenAt(tokens, 'legacy.second'))).toBe(false)
+    })
+
+    it('RED: a modifier context adds a token to a group deprecated by the base set', async () => {
+      const resolver: ResolverDocument = {
+        version: '2025.10',
+        sets: {
+          base: {
+            sources: [
+              { legacy: { $type: 'color', $deprecated: 'Use semantic', first: { $value: BLUE } } },
+            ],
+          },
+        },
+        modifiers: {
+          theme: {
+            default: 'light',
+            contexts: {
+              light: [{}],
+              dark: [{ legacy: { themed: { $type: 'color', $value: RED } } }],
+            },
+          },
+        },
+        resolutionOrder: [{ $ref: '#/sets/base' }, { $ref: '#/modifiers/theme' }],
+      }
+
+      const dark = await resolveTokens(resolver, { theme: 'dark' })
+      const light = await resolveTokens(resolver, { theme: 'light' })
+
+      expect(tokenAt(dark, 'legacy.themed').$deprecated).toBe('Use semantic')
+      expect(tokenAt(dark, 'legacy.first').$deprecated).toBe('Use semantic')
+      expect(tokenAt(light, 'legacy.first').$deprecated).toBe('Use semantic')
+    })
+
+    it('RED: a modifier context deprecates a group of the base set', async () => {
+      const resolver: ResolverDocument = {
+        version: '2025.10',
+        sets: { base: { sources: [{ legacy: { $type: 'color', first: { $value: BLUE } } }] } },
+        modifiers: {
+          theme: {
+            default: 'light',
+            contexts: { light: [{}], dark: [{ legacy: { $deprecated: 'dark only' } }] },
+          },
+        },
+        resolutionOrder: [{ $ref: '#/sets/base' }, { $ref: '#/modifiers/theme' }],
+      }
+
+      const dark = await resolveTokens(resolver, { theme: 'dark' })
+      const light = await resolveTokens(resolver, { theme: 'light' })
+
+      expect(tokenAt(dark, 'legacy.first').$deprecated).toBe('dark only')
+      expect(isDeprecated(tokenAt(light, 'legacy.first'))).toBe(false)
+    })
+  })
+
+  describe('$extends-inherited groups (DTCG 2025.10 §6.4.3: "all tokens and properties")', () => {
+    const base = {
+      $type: 'color',
+      $deprecated: 'Use semantic',
+      brand: { $value: BLUE },
+    }
+
+    it('RED: a token inherited via $extends is deprecated, in base and in the extending group', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          base,
+          derived: { $extends: '{base}', extra: { $type: 'color', $value: RED } },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'base.brand').$deprecated).toBe('Use semantic')
+      expect(tokenAt(tokens, 'derived.brand').$deprecated).toBe('Use semantic')
+    })
+
+    it('RED: the extending group inherits the base group `$deprecated` property for its own tokens', async () => {
+      // §6.4.3 "All tokens and properties from the referenced group are inherited"
+      const tokens = await resolveTokens(
+        inlineResolver({
+          base,
+          derived: { $extends: '{base}', extra: { $type: 'color', $value: RED } },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'derived.extra').$deprecated).toBe('Use semantic')
+    })
+
+    it('RED: a local group string overrides the inherited one for inherited and local tokens', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          base,
+          derived: {
+            $extends: '{base}',
+            $deprecated: 'derived reason',
+            extra: { $type: 'color', $value: RED },
+          },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'base.brand').$deprecated).toBe('Use semantic')
+      expect(tokenAt(tokens, 'derived.brand').$deprecated).toBe('derived reason')
+      expect(tokenAt(tokens, 'derived.extra').$deprecated).toBe('derived reason')
+    })
+
+    it('RED: a local `$deprecated: false` un-deprecates the extending group only', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          base,
+          derived: {
+            $extends: '{base}',
+            $deprecated: false,
+            extra: { $type: 'color', $value: RED },
+          },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'base.brand').$deprecated).toBe('Use semantic')
+      expect(isDeprecated(tokenAt(tokens, 'derived.brand'))).toBe(false)
+      expect(isDeprecated(tokenAt(tokens, 'derived.extra'))).toBe(false)
+    })
+
+    it('RED: chained $extends (a → b → c) carries the deprecation down the chain', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          c: base,
+          b: { $extends: '{c}', fromB: { $type: 'color', $value: RED } },
+          a: { $extends: '{b}', fromA: { $type: 'color', $value: GREEN } },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'a.brand').$deprecated).toBe('Use semantic')
+      expect(tokenAt(tokens, 'a.fromB').$deprecated).toBe('Use semantic')
+      expect(tokenAt(tokens, 'a.fromA').$deprecated).toBe('Use semantic')
+    })
+
+    it('RED: deprecation carries over when the base group is defined in another set', async () => {
+      const tokens = await resolveTokens(
+        multiSetResolver(
+          { base },
+          { derived: { $extends: '{base}', extra: { $type: 'color', $value: RED } } },
+        ),
+      )
+
+      expect(tokenAt(tokens, 'derived.brand').$deprecated).toBe('Use semantic')
+      expect(tokenAt(tokens, 'derived.extra').$deprecated).toBe('Use semantic')
+    })
+
+    it('GREEN guard: a token-level override in the base is inherited as a whole (§6.4.3)', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          base: { ...base, revived: { $deprecated: false, $value: GREEN } },
+          derived: { $extends: '{base}' },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'derived.revived').$deprecated).toBe(false)
+    })
+  })
+
+  describe('knock-on: no-deprecated-usage lint rule', () => {
+    const lintOptions = {
+      plugins: { dispersa: recommendedConfig.plugins!.dispersa! },
+      rules: { 'dispersa/no-deprecated-usage': 'warn' as const },
+      failOnError: false,
+    }
+
+    it('GREEN guard: reports a reference to a token-level deprecated token (rule wiring works)', async () => {
+      const result = await lint({
+        ...lintOptions,
+        resolver: inlineResolver({
+          legacy: { $type: 'color', brand: { $deprecated: 'Use semantic', $value: BLUE } },
+          button: { $type: 'color', $value: '{legacy.brand}' },
+        }),
+      })
+
+      expect(result.issues.map((issue) => issue.tokenName)).toEqual(['button'])
+    })
+
+    it('RED: reports a reference to a token deprecated through its group', async () => {
+      const result = await lint({
+        ...lintOptions,
+        resolver: inlineResolver({
+          legacy: { $type: 'color', $deprecated: 'Use semantic', brand: { $value: BLUE } },
+          button: { $type: 'color', $value: '{legacy.brand}' },
+        }),
+      })
+
+      expect(result.issues).toHaveLength(1)
+      expect(result.issues[0]).toMatchObject({ tokenName: 'button' })
+      expect(result.issues[0]!.message).toContain('legacy.brand')
+      expect(result.issues[0]!.message).toContain('Use semantic')
+    })
+  })
+
+  describe('knock-on: deprecation markers in rendered outputs', () => {
+    type Case = { name: string; output: (file: string) => OutputConfig; marker: string }
+    const cases: Case[] = [
+      {
+        name: 'css',
+        output: (file) => css({ name: 'out', file, preset: 'standalone' }),
+        marker: '/* DEPRECATED: Use semantic */',
+      },
+      {
+        name: 'js',
+        // flat: the nested structure looks tokens up by leaf key and drops comments (separate bug)
+        output: (file) => js({ name: 'out', file, preset: 'standalone', structure: 'flat' }),
+        marker: 'DEPRECATED: Use semantic',
+      },
+      {
+        name: 'tailwind',
+        output: (file) => tailwind({ name: 'out', file, preset: 'standalone' }),
+        marker: 'DEPRECATED: Use semantic',
+      },
+      {
+        name: 'ios',
+        output: (file) => ios({ name: 'out', file, preset: 'standalone' }),
+        marker: '@available(*, deprecated, message: "Use semantic")',
+      },
+      {
+        name: 'android',
+        output: (file) =>
+          android({ name: 'out', file, preset: 'standalone', packageName: 'com.example' }),
+        marker: '@Deprecated(message = "Use semantic")',
+      },
+      {
+        name: 'json (includeMetadata)',
+        output: (file) =>
+          json({
+            name: 'out',
+            file,
+            preset: 'standalone',
+            structure: 'flat',
+            includeMetadata: true,
+          }),
+        marker: '"$deprecated": "Use semantic"',
+      },
+    ]
+
+    const render = async (output: OutputConfig, source: Record<string, unknown>) => {
+      const tempDir = await createTempDir('dispersa-group-deprecated-')
+      try {
+        const result = await build({
+          resolver: inlineResolver(source),
+          buildPath: tempDir,
+          outputs: [output],
+          permutations: [{}],
+        })
+        expect(result.errors ?? [], 'build must not fail').toEqual([])
+        expect(result.success).toBe(true)
+        return result.outputs[0]!.content
+      } finally {
+        await cleanupTempDir(tempDir)
+      }
+    }
+
+    const FILES: Record<string, string> = {
+      css: 'tokens.css',
+      js: 'tokens.js',
+      tailwind: 'tokens.css',
+      ios: 'Tokens.swift',
+      android: 'Tokens.kt',
+      'json (includeMetadata)': 'tokens.json',
+    }
+
+    describe.each(cases)('$name', ({ name, output, marker }) => {
+      const file = FILES[name]!
+
+      it('GREEN guard: marks a token that carries its own `$deprecated` (marker wiring works)', async () => {
+        const content = await render(output(file), {
+          legacy: { $type: 'color', brand: { $deprecated: 'Use semantic', $value: BLUE } },
+        })
+
+        expect(content).toContain(marker)
+      })
+
+      it('RED: marks a token deprecated through its group', async () => {
+        const content = await render(output(file), {
+          legacy: { $type: 'color', $deprecated: 'Use semantic', brand: { $value: BLUE } },
+        })
+
+        expect(content).toContain(marker)
+      })
+    })
+  })
+})
