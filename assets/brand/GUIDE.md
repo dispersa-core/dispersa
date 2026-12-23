@@ -2,17 +2,21 @@
 
 **Idea:** a swatch fan deck. Four token blades fan out from one rivet: one source, dispersed to every platform.
 
-## Files (`kit/`)
+## Files
 
-| Use                                         | File                                                                                                                  |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Symbol, colour (master)                     | `dispersa-symbol.svg`                                                                                                 |
-| Symbol, one colour                          | `dispersa-symbol-black.svg`, `-white.svg`, `-ink.svg`, `web/dispersa-mono-d41f6b.svg`                                 |
-| Small-size cut (≤ 32px: 3 blades, no rivet) | `dispersa-symbol-small.svg`, `-small-black.svg`                                                                       |
-| Horizontal lockup                           | `dispersa-lockup.svg` (light bg), `-on-dark.svg`, `-black.svg`, `-white.svg`                                          |
-| App icon tiles                              | `dispersa-appicon-dark.svg`, `-light.svg`, `-square.svg` (full-bleed)                                                 |
-| Web icons                                   | `web/` (favicon.svg/.ico/16/32/48, apple-touch-icon, icon-192/512, maskable-512, site.webmanifest, head-snippet.html) |
-| Social card                                 | `og-image.png` (1200×630), `og-image.svg`                                                                             |
+SVG masters live in `assets/brand/`. Raster and web assets live in `apps/docs/public/`; the docs header lockups are copies in `apps/docs/src/assets/`.
+
+| Use                                         | File                                                                                                           |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Symbol, colour (master)                     | `dispersa-symbol.svg`                                                                                          |
+| Symbol, one colour                          | `dispersa-symbol-black.svg`, `-white.svg`, `-ink.svg`                                                          |
+| Small-size cut (≤ 32px: 3 blades, no rivet) | `dispersa-symbol-small.svg`, `-small-black.svg`                                                                |
+| Horizontal lockup                           | `dispersa-lockup.svg` (light bg), `-on-dark.svg`, `-black.svg`, `-white.svg`                                   |
+| App icon tiles                              | `dispersa-appicon-dark.svg`, `-light.svg`, `-square.svg` (full-bleed)                                          |
+| Web icons                                   | `apps/docs/public/`: favicon.svg/.ico/16/32/48, apple-touch-icon, icon-192/512, maskable-512, site.webmanifest |
+| Social card                                 | `apps/docs/public/og-image.png` (1200×630), `assets/brand/og-image.svg`                                        |
+
+The maskable icon reuses the 512px tile: the symbol sits inside the central 80% safe-zone circle, so circle and squircle masks do not clip it.
 
 ## Colour
 
@@ -25,6 +29,7 @@
 | ink                  | `#16161D` | wordmark on light, dark tiles and OG background |
 
 The ramp always runs magenta at the top to amber at the bottom. Don't reorder it, add steps, or turn it into a gradient.
+The logo never becomes a gradient. The docs site is the one exception: its chrome (hero rule, `hr`, sidebar accent) blends the ramp magenta to amber as a decorative hairline, never as a fill behind text.
 Amber on white is low-contrast (≈2:1). Logos are exempt from WCAG, but never set text or UI in amber on white.
 
 ## Type

@@ -20,7 +20,8 @@ export default defineConfig({
       },
       favicon: '/favicon.svg',
       head: [
-        { tag: 'link', attrs: { rel: 'icon', href: '/favicon.ico', sizes: '32x32' } },
+        { tag: 'link', attrs: { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' } },
+        { tag: 'link', attrs: { rel: 'icon', href: '/favicon.ico', sizes: 'any' } },
         { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
         { tag: 'link', attrs: { rel: 'manifest', href: '/site.webmanifest' } },
         { tag: 'meta', attrs: { property: 'og:type', content: 'website' } },
@@ -34,12 +35,22 @@ export default defineConfig({
         { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
         {
           tag: 'meta',
-          attrs: { property: 'og:image:alt', content: 'Dispersa — Design token build system' },
+          attrs: {
+            property: 'og:image:alt',
+            content: 'Dispersa: design tokens, dispersed to every platform',
+          },
         },
         { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
         {
           tag: 'meta',
           attrs: { name: 'twitter:image', content: 'https://dispersa.dev/og-image.png' },
+        },
+        {
+          tag: 'meta',
+          attrs: {
+            name: 'twitter:image:alt',
+            content: 'Dispersa: design tokens, dispersed to every platform',
+          },
         },
         {
           tag: 'meta',
