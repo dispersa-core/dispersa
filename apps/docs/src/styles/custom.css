@@ -15,6 +15,10 @@
   --sl-color-accent: hsl(340, 82%, 62%);
   --sl-color-accent-high: hsl(342, 92%, 82%);
 
+  /* Filled surfaces (primary button, active sidebar item): brand fan-1 with white text */
+  --dispersa-fill: #d41f6b;
+  --dispersa-on-fill: #ffffff;
+
   /* Gray scale — ink-aligned cool neutrals (#16161D hue 240) */
   --sl-color-white: hsl(0, 0%, 100%);
   --sl-color-gray-1: hsl(240, 10%, 93%);
@@ -27,7 +31,8 @@
 
   /* Semantic hue shifts */
   --sl-hue-blue: 220;
-  --sl-hue-purple: 335;
+  /* Tip asides: a cool teal, distinct from the magenta accent and the red/amber ramp */
+  --sl-hue-purple: 170;
 
   /* Typography */
   --sl-font: 'Inter Variable', Inter, var(--sl-font-system);
@@ -65,6 +70,11 @@
   --sl-color-accent-high: hsl(335, 78%, 28%);
   --sl-color-accent: hsl(335, 78%, 42%);
   --sl-color-accent-low: hsl(338, 80%, 94%);
+
+  --dispersa-fill: var(--sl-color-accent);
+
+  /* Teal at Starlight's default 30% lightness is only 3.5:1 on the tip background */
+  --sl-color-purple-high: hsl(170, 95%, 17%);
 
   /* Gray scale — inverted, ink-aligned neutrals */
   --sl-color-white: hsl(240, 14%, 10%);
@@ -133,6 +143,24 @@ a {
 
 main a:not([class]) {
   text-underline-offset: 0.15em;
+}
+
+/* ----------------------------------------------------------
+ * 5b. Filled accent surfaces — brand magenta in both themes
+ * ---------------------------------------------------------- */
+
+.sl-link-button.primary,
+.sl-link-button.primary:hover {
+  background: var(--dispersa-fill);
+  border-color: var(--dispersa-fill);
+  color: var(--dispersa-on-fill);
+}
+
+nav.sidebar [aria-current='page'],
+nav.sidebar [aria-current='page']:hover,
+nav.sidebar [aria-current='page']:focus {
+  background-color: var(--dispersa-fill);
+  color: var(--dispersa-on-fill);
 }
 
 /* ----------------------------------------------------------

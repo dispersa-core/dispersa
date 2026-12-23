@@ -308,7 +308,7 @@ const COMPOSITE_TYPES: TokenType[] = [
     value: `"$value": {
   "color": {
     "colorSpace": "srgb",
-    "components": [0.49, 0.23, 0.93]
+    "components": [0.83, 0.12, 0.42]
   },
   "width": { "value": 2, "unit": "px" },
   "style": "solid"
@@ -377,14 +377,14 @@ const COMPOSITE_TYPES: TokenType[] = [
   {
     "color": {
       "colorSpace": "srgb",
-      "components": [0.49, 0.23, 0.93]
+      "components": [0.83, 0.12, 0.42]
     },
     "position": 0
   },
   {
     "color": {
       "colorSpace": "srgb",
-      "components": [0.02, 0.71, 0.83]
+      "components": [0.96, 0.65, 0.14]
     },
     "position": 1
   }
@@ -395,7 +395,7 @@ const COMPOSITE_TYPES: TokenType[] = [
           width: '80%',
           height: '60%',
           borderRadius: 8,
-          background: 'linear-gradient(135deg, #7c3aed 0%, #3b82f6 50%, #06b6d4 100%)',
+          background: 'linear-gradient(135deg, #d41f6b 0%, #f5a524 100%)',
           margin: 'auto',
         }}
       />
