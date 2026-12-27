@@ -1,8 +1,18 @@
+/**
+ * @license MIT
+ * Copyright (c) 2025-present Dispersa
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
 import * as path from 'node:path'
 
+import ts from 'typescript'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { ResolvedTokens, TokenType } from '../../../../src'
+import { renderTypes } from '../../../../src'
 import { TypeGenerator } from '../../../../src/codegen/type-generator'
 import { ResolverParser } from '../../../../src/adapters/filesystem/resolver-parser'
 import { ReferenceResolver, ResolutionEngine } from '../../../../src/resolution'
@@ -236,6 +246,35 @@ describe('Type Generation Integration Tests', () => {
       const output = generator.generate(makeDtcTokenSet())
 
       expect(output).toContain('/** Brand color */')
+    })
+
+    it('preserves the line breaks of a valid JSDoc example in generated declarations', () => {
+      const example = '// First obtain the token\nconst size = 4'
+      const output = renderTypes(
+        {
+          'legacy.size': {
+            name: 'legacy.size',
+            path: ['legacy', 'size'],
+            $type: 'number',
+            $value: 4,
+            originalValue: 4,
+            $description: `Size.\n@example\n${example}`,
+          },
+        },
+        { includeValues: true },
+      )
+      const source = ts.createSourceFile('tokens.d.ts', output, ts.ScriptTarget.ESNext, true)
+      const examples: (string | undefined)[] = []
+      const visit = (node: ts.Node): void => {
+        if (ts.isPropertySignature(node)) {
+          for (const tag of ts.getJSDocTags(node)) {
+            if (tag.tagName.text === 'example') examples.push(ts.getTextOfJSDocComment(tag.comment))
+          }
+        }
+        ts.forEachChild(node, visit)
+      }
+      visit(source)
+      expect(examples).toEqual([example, example])
     })
 
     it('should handle empty token collection', () => {
