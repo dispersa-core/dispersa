@@ -1,4 +1,12 @@
 /**
+ * @license MIT
+ * Copyright (c) 2025-present Dispersa
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+/**
  * @fileoverview Token alias resolver with circular reference detection
  * Resolves {tokenName} references in token values
  */
@@ -75,14 +83,18 @@ export class AliasResolver {
       const pureAliasReferenceName = getPureAliasReferenceName((token.$value ?? '') as TokenValue)
 
       if (pureAliasReferenceName !== undefined) {
-        return this.resolvePureAliasToken(
+        const { _inheritedType, ...alias } = token
+        const resolved = this.resolvePureAliasToken(
           name,
-          token,
+          alias,
           allTokens,
           depth,
           hadAlias,
           pureAliasReferenceName,
         )
+        return resolved.$type == null && _inheritedType != null
+          ? { ...resolved, $type: _inheritedType }
+          : resolved
       }
 
       return this.resolveInlineAliasToken(name, token, allTokens, depth, hadAlias)
@@ -205,13 +217,9 @@ export class AliasResolver {
     allTokens: InternalResolvedTokens,
     depth: number,
   ): TokenValue {
-    // Check if the entire value is an alias reference
-    const fullReferenceMatch = /^\{([^}]+)\}$/.exec(value)
-    if (fullReferenceMatch != null) {
-      const referenceName = fullReferenceMatch[1]
-      if (referenceName != null) {
-        return this.resolveReference(referenceName, allTokens, depth)
-      }
+    const referenceName = getPureAliasReferenceName(value)
+    if (referenceName !== undefined) {
+      return this.resolveReference(referenceName, allTokens, depth)
     }
 
     // Check for inline aliases (e.g., "2px solid {color.primary}")

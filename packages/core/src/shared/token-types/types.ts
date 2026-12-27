@@ -1,4 +1,12 @@
 /**
+ * @license MIT
+ * Copyright (c) 2025-present Dispersa
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+/**
  * @fileoverview Token types - extended from schema-generated types
  *
  * Base token types are defined manually to match DTCG 2025.10.
@@ -556,6 +564,8 @@ export type ResolvedTokens = Record<string, ResolvedToken>
  * returning tokens to public callers or rendering output.
  */
 export type InternalResolvedToken = ResolvedToken & {
+  /** Group type fallback for an untyped whole-token alias, consumed during alias resolution. */
+  _inheritedType?: TokenType
   /** Internal: Whether this token was originally an alias (not part of DTCG spec) */
   _isAlias?: boolean
   /** Internal: Source modifier tag for bundle outputs (not part of DTCG spec) */

@@ -17,7 +17,7 @@ import { ValidationError } from '@shared/errors/index'
 import type { ValidationOptions } from '@shared/types/validation'
 import { getErrorMessage } from '@shared/utils/error-utils'
 import { formatTokenPath } from '@shared/utils/path-utils'
-import { isTokenLike } from '@shared/utils/token-utils'
+import { getPureAliasReferenceName, isTokenLike } from '@shared/utils/token-utils'
 import { ValidationHandler } from '@shared/utils/validation-handler'
 import { SchemaValidator } from '@validation/validator'
 
@@ -113,8 +113,9 @@ export class TokenParser {
   /**
    * Flatten token collection into resolved tokens with paths
    *
-   * Tokens inherit `$type` and `$deprecated` from their nearest group defining
-   * each property, including the document root, unless the token overrides it.
+   * Use the nearest group (including the document root) as the default for
+   * `$type` and `$deprecated`. Defer the type default for untyped whole-token
+   * aliases until their target's type is known.
    *
    * @param tokens - Token collection or record to flatten
    * @returns Flat collection of resolved tokens indexed by dotted path
@@ -197,7 +198,8 @@ export class TokenParser {
     inheritedType?: TokenType,
     inheritedDeprecated?: boolean | string,
   ): InternalResolvedToken {
-    const resolvedType = token.$type ?? inheritedType
+    const deferType = token.$type == null && getPureAliasReferenceName(token.$value) !== undefined
+    const resolvedType = deferType ? undefined : (token.$type ?? inheritedType)
     this.validateResolvedToken({ ...token, $type: resolvedType }, currentPath)
 
     const tokenName = currentPath.join('.')
@@ -208,8 +210,10 @@ export class TokenParser {
       originalValue: (token.$value ?? token.$ref ?? '') as TokenValue,
     }
 
-    if (resolvedToken.$type == null && inheritedType != null) {
-      resolvedToken.$type = inheritedType
+    if (deferType && inheritedType != null) {
+      resolvedToken._inheritedType = inheritedType
+    } else if (resolvedType != null) {
+      resolvedToken.$type = resolvedType
     }
 
     if (resolvedToken.$deprecated == null && inheritedDeprecated != null) {
@@ -227,7 +231,7 @@ export class TokenParser {
 
     // References (alias or token-level $ref) are validated later during
     // alias resolution, when the referenced type is known
-    const isAliasReference = this.isReference(token.$value)
+    const isAliasReference = getPureAliasReferenceName(token.$value) !== undefined
     const hasTokenLevelRef = typeof (token as Record<string, unknown>).$ref === 'string'
     if (isAliasReference || hasTokenLevelRef) {
       return
@@ -248,7 +252,7 @@ export class TokenParser {
       return
     }
 
-    const isAliasReference = this.isReference(token.$value)
+    const isAliasReference = getPureAliasReferenceName(token.$value) !== undefined
     const hasTokenLevelRef = typeof (token as Record<string, unknown>).$ref === 'string'
     if (isAliasReference || hasTokenLevelRef) {
       return
@@ -294,21 +298,6 @@ export class TokenParser {
    */
   private isTokenGroup(value: unknown): value is TokenGroup {
     return typeof value === 'object' && value != null && !('$value' in value)
-  }
-
-  /**
-   * Check if a value is a reference (alias reference)
-   * References will have their type determined during alias resolution
-   */
-  private isReference(value: unknown): boolean {
-    if (typeof value !== 'string') {
-      return false
-    }
-    // Alias reference (e.g., "{token.name}")
-    if (value.startsWith('{') && value.endsWith('}')) {
-      return true
-    }
-    return false
   }
 
   /**
