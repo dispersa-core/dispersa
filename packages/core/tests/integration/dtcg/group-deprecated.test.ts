@@ -95,6 +95,64 @@ function expectAttachedMarkers(
 
 describe('group $deprecated propagation (#83, DTCG 2025.10 §6.3.1)', () => {
   describe('document root / top-level group', () => {
+    it.each([true, 'Use semantic', false])(
+      'inherits document-root $deprecated: %j',
+      async ($deprecated) => {
+        const tokens = await resolveTokens(
+          inlineResolver({
+            $deprecated,
+            brand: { $type: 'color', $value: BLUE },
+            nested: { $type: 'color', accent: { $value: RED } },
+          }),
+        )
+
+        expect(tokenAt(tokens, 'brand').$deprecated).toBe($deprecated)
+        expect(tokenAt(tokens, 'nested.accent').$deprecated).toBe($deprecated)
+      },
+    )
+
+    it('honors group and token deprecation overrides below the document root', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver({
+          $deprecated: 'root reason',
+          $type: 'color',
+          inherited: { $type: 'color', $value: BLUE },
+          nested: {
+            $type: 'color',
+            $deprecated: 'group reason',
+            inherited: { $value: RED },
+            renewed: { $value: GREEN, $deprecated: false },
+          },
+          renewed: { $type: 'color', $value: GREEN, $deprecated: false },
+          active: { $type: 'color', $deprecated: false, leaf: { $value: BLUE } },
+        }),
+      )
+
+      expect(tokenAt(tokens, 'inherited').$deprecated).toBe('root reason')
+      expect(tokenAt(tokens, 'nested.inherited').$deprecated).toBe('group reason')
+      expect(tokenAt(tokens, 'nested.renewed').$deprecated).toBe(false)
+      expect(tokenAt(tokens, 'renewed').$deprecated).toBe(false)
+      expect(isDeprecated(tokenAt(tokens, 'active.leaf'))).toBe(false)
+    })
+
+    it('applies merged document-root defaults across sources in one resolver set', async () => {
+      const tokens = await resolveTokens(
+        inlineResolver(
+          { $type: 'number', $deprecated: true, first: { $value: 1 } },
+          { $deprecated: 'merged reason', second: { $value: 2 } },
+        ),
+      )
+
+      expect(tokenAt(tokens, 'first')).toMatchObject({
+        $type: 'number',
+        $deprecated: 'merged reason',
+      })
+      expect(tokenAt(tokens, 'second')).toMatchObject({
+        $type: 'number',
+        $deprecated: 'merged reason',
+      })
+    })
+
     it('RED: string on a top-level group reaches its child token (reported case)', async () => {
       const tokens = await resolveTokens(
         inlineResolver({

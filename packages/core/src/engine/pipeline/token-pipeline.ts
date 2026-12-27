@@ -1,4 +1,12 @@
 /**
+ * @license MIT
+ * Copyright (c) 2025-present Dispersa
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+/**
  * @fileoverview Token resolution pipeline
  * Handles the flow: parse resolver → resolve tokens → preprocess → resolve $extends → resolve $ref → flatten → resolve aliases → strip $root → apply filters → apply transforms
  *
@@ -204,12 +212,12 @@ export class TokenPipeline {
    * Stage 5: Resolve $extends group inheritance
    */
   private resolveGroupExtensions(stage: PreprocessedStage): ExtensionsResolvedStage {
+    const { preprocessedTokens, ...rest } = stage
     const extensionResolvedTokens = this.groupExtensionResolver.resolveExtensions(
-      stage.preprocessedTokens,
+      preprocessedTokens,
     ) as InternalTokenDocument
 
-    const { preprocessedTokens, ...rest } = stage
-    return { ...rest, extensionResolvedTokens, rootExtended: preprocessedTokens.$extends != null }
+    return { ...rest, extensionResolvedTokens }
   }
 
   /**
@@ -236,8 +244,8 @@ export class TokenPipeline {
    * Stage 6: Parse and flatten token structure
    */
   private flattenTokens(stage: ReferenceResolvedStage): FlattenedStage {
-    const { referenceResolvedTokens, rootExtended, ...rest } = stage
-    const flatTokens = this.tokenParser.flatten(referenceResolvedTokens, rootExtended)
+    const { referenceResolvedTokens, ...rest } = stage
+    const flatTokens = this.tokenParser.flatten(referenceResolvedTokens)
     return { ...rest, flatTokens }
   }
 

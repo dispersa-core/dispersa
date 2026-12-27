@@ -1,4 +1,14 @@
+/**
+ * @license MIT
+ * Copyright (c) 2025-present Dispersa
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
 import { describe, expect, it } from 'vitest'
+
+import { resolveTokens } from '../../../src'
 import { AliasResolver } from '../../../src/resolution/alias-resolver'
 import { TokenParser } from '../../../src/engine/token-parser'
 import { TokenPipeline } from '../../../src/engine/pipeline/token-pipeline'
@@ -11,6 +21,51 @@ const srgb = (red: number, green: number, blue: number) => ({
 })
 
 describe('DTCG Group Features', () => {
+  it('inherits document-root $type unless a nested group or token overrides it', async () => {
+    const tokens = await resolveTokens({
+      version: '2025.10',
+      sets: {
+        main: {
+          sources: [
+            {
+              $schema: 'https://www.designtokens.org/tr/2025.10/format/schema.json',
+              $type: 'number',
+              $description: 'Document description',
+              $extensions: { 'com.example': { note: 'Document extension' } },
+              first: { $value: 1 },
+              nested: { second: { $value: 2 } },
+              palette: {
+                $type: 'color',
+                brand: { $value: srgb(0, 0.4, 0.8) },
+                weight: { $type: 'number', $value: 3 },
+              },
+              weight: { $type: 'fontWeight', $value: 400, $description: 'Token description' },
+            },
+          ],
+        },
+      },
+      resolutionOrder: [{ $ref: '#/sets/main' }],
+    })
+
+    expect(Object.keys(tokens).sort()).toEqual([
+      'first',
+      'nested.second',
+      'palette.brand',
+      'palette.weight',
+      'weight',
+    ])
+    expect(tokens.first?.$type).toBe('number')
+    expect(tokens['nested.second']?.$type).toBe('number')
+    expect(tokens['palette.brand']?.$type).toBe('color')
+    expect(tokens['palette.weight']?.$type).toBe('number')
+    expect(tokens.weight).toMatchObject({ $type: 'fontWeight', $description: 'Token description' })
+    for (const [name, token] of Object.entries(tokens)) {
+      expect(token).not.toHaveProperty('$schema')
+      expect(token).not.toHaveProperty('$extensions')
+      if (name !== 'weight') expect(token.$description).toBeUndefined()
+    }
+  })
+
   describe('$root tokens (DTCG Section 6.2)', () => {
     it('should parse basic $root token in a group', async () => {
       const tokens: TokenCollection = {

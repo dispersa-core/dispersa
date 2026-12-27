@@ -1,4 +1,12 @@
 /**
+ * @license MIT
+ * Copyright (c) 2025-present Dispersa
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+/**
  * @fileoverview DTCG token parser with validation
  */
 
@@ -105,24 +113,15 @@ export class TokenParser {
   /**
    * Flatten token collection into resolved tokens with paths
    *
-   * Recursively processes a nested token structure and converts it into a flat
-   * collection of resolved tokens with fully qualified paths and names.
+   * Tokens inherit `$type` and `$deprecated` from their nearest group defining
+   * each property, including the document root, unless the token overrides it.
    *
    * @param tokens - Token collection or record to flatten
-   * @param inheritRootProperties - Whether the document root participates in group property inheritance
    * @returns Flat collection of resolved tokens indexed by dotted path
    */
-  flatten(
-    tokens: TokenCollection | InternalTokenDocument | TokenGroup,
-    inheritRootProperties = false,
-  ): InternalResolvedTokens {
+  flatten(tokens: TokenCollection | InternalTokenDocument | TokenGroup): InternalResolvedTokens {
     const result: InternalResolvedTokens = {}
-    this.flattenGroup({
-      group: tokens,
-      path: [],
-      result,
-      inheritGroupProperties: inheritRootProperties,
-    })
+    this.flattenGroup({ group: tokens, path: [], result })
 
     if (this.options.warnOnCaseSensitiveNames === true) {
       this.checkCaseSensitiveNames(result)
@@ -267,19 +266,10 @@ export class TokenParser {
     inheritedType?: TokenType
     inheritedDeprecated?: boolean | string
     result: InternalResolvedTokens
-    inheritGroupProperties?: boolean
   }): void {
-    const {
-      group,
-      path,
-      inheritedType,
-      inheritedDeprecated,
-      result,
-      inheritGroupProperties = true,
-    } = params
-    const groupType = (inheritGroupProperties ? group.$type : undefined) ?? inheritedType
-    const groupDeprecated =
-      (inheritGroupProperties ? group.$deprecated : undefined) ?? inheritedDeprecated
+    const { group, path, inheritedType, inheritedDeprecated, result } = params
+    const groupType = group.$type ?? inheritedType
+    const groupDeprecated = group.$deprecated ?? inheritedDeprecated
     for (const [key, value] of Object.entries(group)) {
       this.processEntry({
         key,

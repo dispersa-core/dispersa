@@ -1,4 +1,12 @@
 /**
+ * @license MIT
+ * Copyright (c) 2025-present Dispersa
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+/**
  * @fileoverview Pipeline stage types and interfaces
  *
  * Defines explicit types for each stage of the token resolution pipeline.
@@ -47,7 +55,6 @@ export type PreprocessedStage = Omit<RawTokensStage, 'rawTokens'> & {
  */
 export type ExtensionsResolvedStage = Omit<PreprocessedStage, 'preprocessedTokens'> & {
   extensionResolvedTokens: InternalTokenDocument
-  rootExtended: boolean
 }
 
 /**
@@ -62,10 +69,7 @@ export type ReferenceResolvedStage = Omit<ExtensionsResolvedStage, 'extensionRes
 /**
  * Stage 7: Flattened tokens (after parsing and flattening)
  */
-export type FlattenedStage = Omit<
-  ReferenceResolvedStage,
-  'referenceResolvedTokens' | 'rootExtended'
-> & {
+export type FlattenedStage = Omit<ReferenceResolvedStage, 'referenceResolvedTokens'> & {
   flatTokens: InternalResolvedTokens
 }
 
