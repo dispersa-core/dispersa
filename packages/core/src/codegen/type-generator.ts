@@ -10,6 +10,7 @@
  */
 
 import type { ResolvedTokens, ResolvedToken, TokenType } from '@shared/token-types'
+import { buildNestedTokenObject } from '@shared/utils/token-utils'
 
 /**
  * Options for TypeScript type generation
@@ -198,34 +199,7 @@ export class TypeGenerator {
    * Build nested structure from flat tokens
    */
   private buildNestedStructure(tokens: ResolvedTokens): Record<string, unknown> {
-    const result: Record<string, unknown> = {}
-
-    for (const token of Object.values(tokens)) {
-      const parts = token.path
-      if (!parts || parts.length === 0) {
-        continue
-      }
-
-      let current = result
-
-      for (let i = 0; i < parts.length - 1; i++) {
-        const part = parts[i]
-        if (part == null) {
-          continue
-        }
-        if (!(part in current)) {
-          current[part] = {}
-        }
-        current = current[part] as Record<string, unknown>
-      }
-
-      const lastPart = parts[parts.length - 1]
-      if (lastPart != null) {
-        current[lastPart] = token
-      }
-    }
-
-    return result
+    return buildNestedTokenObject(tokens, (token) => token)
   }
 
   /**
