@@ -85,13 +85,30 @@ export function getSortedTokenEntries(
  * @param extractValue - Callback to extract the leaf value from each token
  * @returns Nested object mirroring the token path structure
  */
+const PATH_KEY_SEP = '\0'
+
+function collectParentPaths(tokens: ResolvedTokens): Set<string> {
+  const parents = new Set<string>()
+  for (const token of Object.values(tokens)) {
+    const { path } = token
+    for (let i = 1; i < path.length; i++) {
+      parents.add(path.slice(0, i).join(PATH_KEY_SEP))
+    }
+  }
+  return parents
+}
+
 export function buildNestedTokenObject(
   tokens: ResolvedTokens,
   extractValue: (token: ResolvedToken) => unknown,
 ): Record<string, unknown> {
   const result: Record<string, unknown> = {}
+  const parentPaths = collectParentPaths(tokens)
   for (const [, token] of getSortedTokenEntries(tokens)) {
-    setNestedValue(result, token.path, extractValue(token))
+    const targetPath = parentPaths.has(token.path.join(PATH_KEY_SEP))
+      ? [...token.path, '$root']
+      : token.path
+    setNestedValue(result, targetPath, extractValue(token))
   }
   return result
 }

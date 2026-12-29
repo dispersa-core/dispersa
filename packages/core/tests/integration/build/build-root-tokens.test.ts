@@ -2,7 +2,7 @@ import { rm } from 'node:fs/promises'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { build } from '../../../src/dispersa'
-import { BuildConfig, css, json } from '../../../src/index'
+import { BuildConfig, css, js, json, renderTypes, resolveTokens } from '../../../src/index'
 import type { ResolverDocument } from '../../../src/resolution/types'
 import { colorToHex, nameKebabCase } from '@processing/transforms'
 
@@ -120,8 +120,7 @@ describe('$root token output', () => {
     expect(parsed).toHaveProperty('color.border.default.focus')
   })
 
-  it('JSON nested output has no $root node in tree', async () => {
-
+  it('JSON nested output keeps $root alongside sibling children without corrupting composite values', async () => {
     const config: BuildConfig = {
       resolver: inlineResolver,
       buildPath: testBuildPath,
@@ -143,12 +142,80 @@ describe('$root token output', () => {
     const parsed = JSON.parse(result.outputs[0]!.content)
 
     const brand = parsed.color?.action?.brand
-    expect(brand).toBeDefined()
-    expect(brand.$root).toBeUndefined()
+    expect(brand).toEqual({
+      $root: srgb(0, 0.4, 0.8),
+      hover: srgb(0, 0.3, 0.7),
+    })
 
     const borderDefault = parsed.color?.border?.default
-    expect(borderDefault).toBeDefined()
-    expect(borderDefault.$root).toBeUndefined()
+    expect(borderDefault).toEqual({
+      $root: srgb(0.84, 0.85, 0.86),
+      focus: srgb(0, 0.4, 0.8),
+    })
+  })
+
+  it('nested JSON, nested JS, and renderTypes handle primitive $root token with sibling children', async () => {
+    const fontResolver: ResolverDocument = {
+      version: '2025.10',
+      sets: {
+        fonts: {
+          sources: [
+            {
+              font: {
+                $type: 'fontFamily',
+                brand: {
+                  $root: { $value: 'Inter' },
+                  mono: { $value: 'JetBrains Mono' },
+                },
+              },
+            },
+          ],
+        },
+      },
+      resolutionOrder: [{ $ref: '#/sets/fonts' }],
+    }
+
+    const result = await build({
+      resolver: fontResolver,
+      buildPath: testBuildPath,
+      outputs: [
+        json({
+          name: 'json',
+          file: 'tokens.json',
+          preset: 'standalone',
+          structure: 'nested',
+          includeMetadata: false,
+        }),
+        js({
+          name: 'js',
+          file: 'tokens.js',
+          preset: 'standalone',
+          structure: 'nested',
+        }),
+      ],
+      permutations: [{}],
+    })
+
+    expect(result.success).toBe(true)
+
+    const parsedJson = JSON.parse(result.outputs[0]!.content)
+    expect(parsedJson).toEqual({
+      font: {
+        brand: {
+          $root: 'Inter',
+          mono: 'JetBrains Mono',
+        },
+      },
+    })
+
+    const jsContent = result.outputs[1]!.content
+    expect(jsContent).toContain("$root: 'Inter'")
+    expect(jsContent).toContain("mono: 'JetBrains Mono'")
+
+    const tokens = await resolveTokens(fontResolver)
+    const dts = renderTypes(tokens)
+    expect(dts).toContain('$root: FontFamilyValue')
+    expect(dts).toContain('mono: FontFamilyValue')
   })
 
   it('alias referencing $root resolves correctly then strips', async () => {
