@@ -564,8 +564,6 @@ export type ResolvedTokens = Record<string, ResolvedToken>
  * returning tokens to public callers or rendering output.
  */
 export type InternalResolvedToken = ResolvedToken & {
-  /** Group type fallback for an untyped whole-token alias, consumed during alias resolution. */
-  _inheritedType?: TokenType
   /** Internal: Whether this token was originally an alias (not part of DTCG spec) */
   _isAlias?: boolean
   /** Internal: Source modifier tag for bundle outputs (not part of DTCG spec) */

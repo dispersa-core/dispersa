@@ -14,6 +14,7 @@
  */
 
 import type { LintResult } from '@lint/types'
+import type { PreAliasTokens } from '@resolution/pre-alias-tokens'
 import type { ReferenceResolver } from '@resolution/reference-resolver'
 import type { ResolutionEngine } from '@resolution/resolution-engine'
 import type { ModifierInputs, ResolverDocument } from '@resolution/types'
@@ -70,7 +71,7 @@ export type ReferenceResolvedStage = Omit<ExtensionsResolvedStage, 'extensionRes
  * Stage 7: Flattened tokens (after parsing and flattening)
  */
 export type FlattenedStage = Omit<ReferenceResolvedStage, 'referenceResolvedTokens'> & {
-  flatTokens: InternalResolvedTokens
+  flatTokens: PreAliasTokens
 }
 
 /**

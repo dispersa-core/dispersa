@@ -13,6 +13,7 @@
 import * as path from 'node:path'
 
 import { readJSONFile } from '@adapters/filesystem/file-utils'
+import type { PreAliasToken, PreAliasTokens } from '@resolution/pre-alias-tokens'
 import { ValidationError } from '@shared/errors/index'
 import type { ValidationOptions } from '@shared/types/validation'
 import { getErrorMessage } from '@shared/utils/error-utils'
@@ -120,8 +121,8 @@ export class TokenParser {
    * @param tokens - Token collection or record to flatten
    * @returns Flat collection of resolved tokens indexed by dotted path
    */
-  flatten(tokens: TokenCollection | InternalTokenDocument | TokenGroup): InternalResolvedTokens {
-    const result: InternalResolvedTokens = {}
+  flatten(tokens: TokenCollection | InternalTokenDocument | TokenGroup): PreAliasTokens {
+    const result: PreAliasTokens = {}
     this.flattenGroup({ group: tokens, path: [], result })
 
     if (this.options.warnOnCaseSensitiveNames === true) {
@@ -137,7 +138,7 @@ export class TokenParser {
     parentPath: string[]
     inheritedType?: TokenType
     inheritedDeprecated?: boolean | string
-    result: InternalResolvedTokens
+    result: PreAliasTokens
   }): void {
     const { key, value, parentPath, inheritedType, inheritedDeprecated, result } = params
 
@@ -197,13 +198,13 @@ export class TokenParser {
     currentPath: string[],
     inheritedType?: TokenType,
     inheritedDeprecated?: boolean | string,
-  ): InternalResolvedToken {
+  ): PreAliasToken {
     const deferType = token.$type == null && getPureAliasReferenceName(token.$value) !== undefined
     const resolvedType = deferType ? undefined : (token.$type ?? inheritedType)
     this.validateResolvedToken({ ...token, $type: resolvedType }, currentPath)
 
     const tokenName = currentPath.join('.')
-    const resolvedToken: InternalResolvedToken = {
+    const resolvedToken: PreAliasToken = {
       ...token,
       path: currentPath,
       name: tokenName,
@@ -269,7 +270,7 @@ export class TokenParser {
     path: string[]
     inheritedType?: TokenType
     inheritedDeprecated?: boolean | string
-    result: InternalResolvedTokens
+    result: PreAliasTokens
   }): void {
     const { group, path, inheritedType, inheritedDeprecated, result } = params
     const groupType = group.$type ?? inheritedType
