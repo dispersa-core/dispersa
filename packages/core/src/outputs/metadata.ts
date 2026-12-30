@@ -12,84 +12,84 @@
 
 import type { ResolvedToken } from '@shared/token-types'
 
-export type CommentFormat = 'css' | 'js' | 'swift' | 'kotlin' | 'tailwind'
+export type CommentFormat = 'css' | 'js' | 'jsdoc' | 'swift' | 'kotlin' | 'tailwind'
 
-function sanitizeText(text: string, format: CommentFormat): string {
-  switch (format) {
+/** Encodes metadata text for its source context without changing the token. */
+function encodeMetadataText(
+  text: string,
+  syntax: CommentFormat | 'swift-message' | 'kotlin-message',
+): string {
+  const normalized =
+    syntax === 'jsdoc'
+      ? text.replace(/\r\n?|[\u2028\u2029]/g, '\n')
+      : text.replace(/\r\n|[\p{Cc}\u2028\u2029]/gu, ' ').trim()
+
+  switch (syntax) {
     case 'css':
+    case 'jsdoc':
     case 'tailwind':
-      return text.replace(/\*\//g, '*\\/').replace(/\r?\n/g, ' ').trim()
+      return normalized.replace(/\*\//g, '*\\/')
     case 'kotlin':
-      return text.replace(/\*\//g, '* /').replace(/\r?\n/g, ' ').trim()
+      // KDoc nests; split even overlapping delimiters such as /*/.
+      return normalized.replace(/\/(?=\*)|\*(?=\/)/g, '$& ')
     case 'js':
     case 'swift':
-      return text.replace(/\r?\n/g, ' ').trim()
-    default:
-      return text.trim()
+      return normalized
+    case 'swift-message':
+      return normalized.replace(/[\\"]/g, '\\$&')
+    case 'kotlin-message':
+      return normalized.replace(/[\\"$]/g, '\\$&')
   }
 }
 
-function buildDeprecationText(token: ResolvedToken): string {
+/** Undefined means not deprecated; an empty string means deprecated without a reason. */
+function getDeprecationReason(token: ResolvedToken): string | undefined {
   if (token.$deprecated == null || token.$deprecated === false) {
-    return ''
+    return undefined
   }
+  return typeof token.$deprecated === 'string' ? token.$deprecated : ''
+}
 
-  const msg = typeof token.$deprecated === 'string' ? token.$deprecated : ''
-  return msg ? `DEPRECATED: ${msg}` : 'DEPRECATED'
+function formatComment(text: string, format: CommentFormat): string {
+  const encoded = encodeMetadataText(text, format)
+  switch (format) {
+    case 'css':
+    case 'tailwind':
+      return `/* ${encoded} */`
+    case 'js':
+      return `// ${encoded}`
+    case 'swift':
+      return `/// ${encoded}`
+    case 'jsdoc':
+      return encoded.includes('\n')
+        ? `/**\n * ${encoded.replaceAll('\n', '\n * ')}\n */`
+        : `/** ${encoded} */`
+    case 'kotlin':
+      return `/** ${encoded} */`
+  }
 }
 
 export function buildTokenDescriptionComment(
   token: ResolvedToken,
   format: CommentFormat,
 ): string | undefined {
-  if (!token.$description || token.$description === '') {
-    return undefined
-  }
-
-  const text = sanitizeText(token.$description, format)
-
-  switch (format) {
-    case 'css':
-    case 'tailwind':
-      return `/* ${text} */`
-    case 'js':
-      return `// ${text}`
-    case 'swift':
-      return `/// ${text}`
-    case 'kotlin':
-      return `/** ${text} */`
-    default:
-      return undefined
-  }
+  return token.$description ? formatComment(token.$description, format) : undefined
 }
 
 export function buildTokenDeprecationComment(
   token: ResolvedToken,
   format: CommentFormat,
 ): string | undefined {
-  const text = buildDeprecationText(token)
-  if (!text) {
+  const reason = getDeprecationReason(token)
+  if (reason === undefined) {
     return undefined
   }
-
-  switch (format) {
-    case 'css':
-    case 'tailwind':
-      return `/* ${text} */`
-    case 'js':
-      return `// ${text}`
-    case 'swift':
-      return `/// ${text}`
-    case 'kotlin':
-      return `/** ${text} */`
-    default:
-      return undefined
-  }
+  return formatComment(reason ? `DEPRECATED: ${reason}` : 'DEPRECATED', format)
 }
 
 export function buildBlockComment(key: string, description?: string): string {
   if (description) {
-    return `/* ${key} */\n/* ${sanitizeText(description, 'css')} */`
+    return `/* ${key} */\n${formatComment(description, 'css')}`
   }
   return `/* ${key} */`
 }
@@ -99,25 +99,18 @@ export function buildModifierComment(modifier: string, context: string): string 
 }
 
 export function buildSwiftDeprecationAttribute(token: ResolvedToken): string | undefined {
-  if (token.$deprecated == null || token.$deprecated === false) {
+  const reason = getDeprecationReason(token)
+  if (reason === undefined) {
     return undefined
   }
-
-  const msg = typeof token.$deprecated === 'string' ? token.$deprecated : ''
-  if (msg) {
-    return `@available(*, deprecated, message: "${sanitizeText(msg, 'swift')}")`
-  }
-  return '@available(*, deprecated)'
+  const message = encodeMetadataText(reason, 'swift-message')
+  return message ? `@available(*, deprecated, message: "${message}")` : '@available(*, deprecated)'
 }
 
 export function buildKotlinDeprecationAnnotation(token: ResolvedToken): string | undefined {
-  if (token.$deprecated == null || token.$deprecated === false) {
+  const reason = getDeprecationReason(token)
+  if (reason === undefined) {
     return undefined
   }
-
-  const msg = typeof token.$deprecated === 'string' ? token.$deprecated : ''
-  if (msg) {
-    return `@Deprecated(message = "${sanitizeText(msg, 'kotlin')}")`
-  }
-  return '@Deprecated'
+  return `@Deprecated(message = "${encodeMetadataText(reason, 'kotlin-message')}")`
 }

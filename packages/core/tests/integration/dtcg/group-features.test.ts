@@ -1,4 +1,14 @@
+/**
+ * @license MIT
+ * Copyright (c) 2025-present Dispersa
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
 import { describe, expect, it } from 'vitest'
+
+import { resolveTokens } from '../../../src'
 import { AliasResolver } from '../../../src/resolution/alias-resolver'
 import { TokenParser } from '../../../src/engine/token-parser'
 import { TokenPipeline } from '../../../src/engine/pipeline/token-pipeline'
@@ -11,6 +21,153 @@ const srgb = (red: number, green: number, blue: number) => ({
 })
 
 describe('DTCG Group Features', () => {
+  it('inherits document-root $type unless a nested group or token overrides it', async () => {
+    const tokens = await resolveTokens({
+      version: '2025.10',
+      sets: {
+        main: {
+          sources: [
+            {
+              $schema: 'https://www.designtokens.org/tr/2025.10/format/schema.json',
+              $type: 'number',
+              $description: 'Document description',
+              $extensions: { 'com.example': { note: 'Document extension' } },
+              first: { $value: 1 },
+              nested: { second: { $value: 2 } },
+              palette: {
+                $type: 'color',
+                brand: { $value: srgb(0, 0.4, 0.8) },
+                weight: { $type: 'number', $value: 3 },
+              },
+              weight: { $type: 'fontWeight', $value: 400, $description: 'Token description' },
+            },
+          ],
+        },
+      },
+      resolutionOrder: [{ $ref: '#/sets/main' }],
+    })
+
+    expect(Object.keys(tokens).sort()).toEqual([
+      'first',
+      'nested.second',
+      'palette.brand',
+      'palette.weight',
+      'weight',
+    ])
+    expect(tokens.first?.$type).toBe('number')
+    expect(tokens['nested.second']?.$type).toBe('number')
+    expect(tokens['palette.brand']?.$type).toBe('color')
+    expect(tokens['palette.weight']?.$type).toBe('number')
+    expect(tokens.weight).toMatchObject({ $type: 'fontWeight', $description: 'Token description' })
+    for (const [name, token] of Object.entries(tokens)) {
+      expect(token).not.toHaveProperty('$schema')
+      expect(token).not.toHaveProperty('$extensions')
+      if (name !== 'weight') expect(token.$description).toBeUndefined()
+    }
+  })
+
+  describe('whole-token alias type precedence', () => {
+    const resolverFor = (...sources: Record<string, unknown>[]): ResolverDocument => ({
+      version: '2025.10',
+      sets: { main: { sources } },
+      resolutionOrder: [{ $ref: '#/sets/main' }],
+    })
+    const weight = { $type: 'fontWeight', $value: 400 } as const
+
+    it('infers the type of an untyped alias from its target before using root group defaults', async () => {
+      const tokens = await resolveTokens(
+        resolverFor({ $type: 'number', weight, alias: { $value: '{weight}' } }),
+      )
+      expect(tokens.alias).toMatchObject({ $type: 'fontWeight', $value: 400 })
+      expect(tokens.alias).not.toHaveProperty('_inheritedType')
+    })
+
+    it('infers the target type under a nested group default without changing deprecation', async () => {
+      const tokens = await resolveTokens(
+        resolverFor({
+          g: {
+            $type: 'number',
+            $deprecated: 'Group reason',
+            weight,
+            alias: { $value: '{g.weight}' },
+            active: { $value: '{g.weight}', $deprecated: false },
+          },
+        }),
+      )
+      expect(tokens['g.alias']).toMatchObject({
+        $type: 'fontWeight',
+        $value: 400,
+        $deprecated: 'Group reason',
+      })
+      expect(tokens['g.active']?.$deprecated).toBe(false)
+    })
+
+    it('follows an alias chain before using the group default', async () => {
+      const tokens = await resolveTokens(
+        resolverFor({
+          $type: 'number',
+          outer: { $value: '{inner}' },
+          inner: { $value: '{weight}' },
+          weight,
+        }),
+      )
+      expect(tokens.outer).toMatchObject({ $type: 'fontWeight', $value: 400 })
+    })
+
+    it('infers the target type across sources in one resolver set', async () => {
+      const tokens = await resolveTokens(
+        resolverFor({ $type: 'number', alias: { $value: '{weight}' } }, { weight }),
+      )
+      expect(tokens.alias).toMatchObject({ $type: 'fontWeight', $value: 400 })
+    })
+
+    it('rejects an explicitly typed alias that does not match its target', async () => {
+      await expect(
+        resolveTokens(
+          resolverFor({
+            $type: 'fontWeight',
+            weight,
+            alias: { $type: 'number', $value: '{weight}' },
+          }),
+        ),
+      ).rejects.toThrow(
+        'Alias type mismatch for "alias": declared "$type" is "number" but referenced token "weight" has "$type" "fontWeight".',
+      )
+    })
+
+    it('falls back to the nearest group type when the target has no type', async () => {
+      const tokens = await resolveTokens(
+        resolverFor({
+          weight: { $value: 400 },
+          g: { $type: 'fontWeight', nested: { $type: 'number', alias: { $value: '{weight}' } } },
+        }),
+        {},
+        { mode: 'off' },
+      )
+      expect(tokens.weight?.$type).toBeUndefined()
+      expect(tokens['g.nested.alias']).toMatchObject({ $type: 'number', $value: 400 })
+    })
+
+    it('keeps the group type for a composite value containing aliases', async () => {
+      const zero = { value: 0, unit: 'px' } as const
+      const tokens = await resolveTokens(
+        resolverFor({
+          black: { $type: 'color', $value: srgb(0, 0, 0) },
+          shadows: {
+            $type: 'shadow',
+            ring: {
+              $value: { color: '{black}', offsetX: zero, offsetY: zero, blur: zero, spread: zero },
+            },
+          },
+        }),
+      )
+      expect(tokens['shadows.ring']).toMatchObject({
+        $type: 'shadow',
+        $value: { color: srgb(0, 0, 0) },
+      })
+    })
+  })
+
   describe('$root tokens (DTCG Section 6.2)', () => {
     it('should parse basic $root token in a group', async () => {
       const tokens: TokenCollection = {

@@ -92,6 +92,24 @@ describe('no-deprecated-usage rule', () => {
 
       expect(reports).toHaveLength(1)
     })
+
+    it('should report references to tokens deprecated with an empty string', async () => {
+      const tokens = createMockTokens({
+        'color.old': { type: 'color', value: red, deprecated: '' },
+        'color.alias': {
+          type: 'color',
+          value: red,
+          originalValue: '{color.old}',
+          isAlias: true,
+        },
+      })
+
+      const reports = await collectReports(noDeprecatedUsage, tokens)
+
+      expect(reports).toHaveLength(1)
+      expect(reports[0]?.tokenName).toBe('color.alias')
+      expect(reports[0]?.data?.reason).toBe('')
+    })
   })
 
   describe('composite values', () => {

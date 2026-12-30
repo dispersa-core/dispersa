@@ -1,15 +1,24 @@
 /**
+ * @license MIT
+ * Copyright (c) 2025-present Dispersa
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+/**
  * @fileoverview DTCG token parser with validation
  */
 
 import * as path from 'node:path'
 
 import { readJSONFile } from '@adapters/filesystem/file-utils'
+import type { PreAliasToken, PreAliasTokens } from '@resolution/pre-alias-tokens'
 import { ValidationError } from '@shared/errors/index'
 import type { ValidationOptions } from '@shared/types/validation'
 import { getErrorMessage } from '@shared/utils/error-utils'
 import { formatTokenPath } from '@shared/utils/path-utils'
-import { isTokenLike } from '@shared/utils/token-utils'
+import { getPureAliasReferenceName, isTokenLike } from '@shared/utils/token-utils'
 import { ValidationHandler } from '@shared/utils/validation-handler'
 import { SchemaValidator } from '@validation/validator'
 
@@ -105,19 +114,16 @@ export class TokenParser {
   /**
    * Flatten token collection into resolved tokens with paths
    *
-   * Recursively processes a nested token structure and converts it into a flat
-   * collection of resolved tokens with fully qualified paths and names.
+   * Use the nearest group (including the document root) as the default for
+   * `$type` and `$deprecated`. Defer the type default for untyped whole-token
+   * aliases until their target's type is known.
    *
    * @param tokens - Token collection or record to flatten
-   * @param inheritRootType - Whether the document root participates in group type inheritance
    * @returns Flat collection of resolved tokens indexed by dotted path
    */
-  flatten(
-    tokens: TokenCollection | InternalTokenDocument | TokenGroup,
-    inheritRootType = false,
-  ): InternalResolvedTokens {
-    const result: InternalResolvedTokens = {}
-    this.flattenGroup(tokens, [], undefined, result, inheritRootType)
+  flatten(tokens: TokenCollection | InternalTokenDocument | TokenGroup): PreAliasTokens {
+    const result: PreAliasTokens = {}
+    this.flattenGroup({ group: tokens, path: [], result })
 
     if (this.options.warnOnCaseSensitiveNames === true) {
       this.checkCaseSensitiveNames(result)
@@ -131,9 +137,10 @@ export class TokenParser {
     value: unknown
     parentPath: string[]
     inheritedType?: TokenType
-    result: InternalResolvedTokens
+    inheritedDeprecated?: boolean | string
+    result: PreAliasTokens
   }): void {
-    const { key, value, parentPath, inheritedType, result } = params
+    const { key, value, parentPath, inheritedType, inheritedDeprecated, result } = params
 
     if (this.looksLikeToken(value) && key.startsWith('$')) {
       // Only $root is allowed as a $ prefixed token name
@@ -152,14 +159,25 @@ export class TokenParser {
     }
 
     if (this.isToken(value)) {
-      const resolvedToken = this.buildResolvedToken(value, currentPath, inheritedType)
+      const resolvedToken = this.buildResolvedToken(
+        value,
+        currentPath,
+        inheritedType,
+        inheritedDeprecated,
+      )
       this.ensureTokenType(resolvedToken, currentPath)
       result[resolvedToken.name] = resolvedToken
       return
     }
 
     if (this.isTokenGroup(value)) {
-      this.flattenGroup(value, currentPath, inheritedType, result)
+      this.flattenGroup({
+        group: value,
+        path: currentPath,
+        inheritedType,
+        inheritedDeprecated,
+        result,
+      })
     }
   }
 
@@ -179,20 +197,28 @@ export class TokenParser {
     token: InternalToken,
     currentPath: string[],
     inheritedType?: TokenType,
-  ): InternalResolvedToken {
-    const resolvedType = token.$type ?? inheritedType
+    inheritedDeprecated?: boolean | string,
+  ): PreAliasToken {
+    const deferType = token.$type == null && getPureAliasReferenceName(token.$value) !== undefined
+    const resolvedType = deferType ? undefined : (token.$type ?? inheritedType)
     this.validateResolvedToken({ ...token, $type: resolvedType }, currentPath)
 
     const tokenName = currentPath.join('.')
-    const resolvedToken: InternalResolvedToken = {
+    const resolvedToken: PreAliasToken = {
       ...token,
       path: currentPath,
       name: tokenName,
       originalValue: (token.$value ?? token.$ref ?? '') as TokenValue,
     }
 
-    if (resolvedToken.$type == null && inheritedType != null) {
-      resolvedToken.$type = inheritedType
+    if (deferType && inheritedType != null) {
+      resolvedToken._inheritedType = inheritedType
+    } else if (resolvedType != null) {
+      resolvedToken.$type = resolvedType
+    }
+
+    if (resolvedToken.$deprecated == null && inheritedDeprecated != null) {
+      resolvedToken.$deprecated = inheritedDeprecated
     }
 
     return resolvedToken
@@ -206,7 +232,7 @@ export class TokenParser {
 
     // References (alias or token-level $ref) are validated later during
     // alias resolution, when the referenced type is known
-    const isAliasReference = this.isReference(token.$value)
+    const isAliasReference = getPureAliasReferenceName(token.$value) !== undefined
     const hasTokenLevelRef = typeof (token as Record<string, unknown>).$ref === 'string'
     if (isAliasReference || hasTokenLevelRef) {
       return
@@ -227,7 +253,7 @@ export class TokenParser {
       return
     }
 
-    const isAliasReference = this.isReference(token.$value)
+    const isAliasReference = getPureAliasReferenceName(token.$value) !== undefined
     const hasTokenLevelRef = typeof (token as Record<string, unknown>).$ref === 'string'
     if (isAliasReference || hasTokenLevelRef) {
       return
@@ -239,16 +265,25 @@ export class TokenParser {
     )
   }
 
-  private flattenGroup(
-    group: TokenGroup,
-    path: string[],
-    inheritedType: TokenType | undefined,
-    result: InternalResolvedTokens,
-    inheritGroupType = true,
-  ): void {
-    const groupType = (inheritGroupType ? group.$type : undefined) ?? inheritedType
+  private flattenGroup(params: {
+    group: TokenGroup
+    path: string[]
+    inheritedType?: TokenType
+    inheritedDeprecated?: boolean | string
+    result: PreAliasTokens
+  }): void {
+    const { group, path, inheritedType, inheritedDeprecated, result } = params
+    const groupType = group.$type ?? inheritedType
+    const groupDeprecated = group.$deprecated ?? inheritedDeprecated
     for (const [key, value] of Object.entries(group)) {
-      this.processEntry({ key, value, parentPath: path, inheritedType: groupType, result })
+      this.processEntry({
+        key,
+        value,
+        parentPath: path,
+        inheritedType: groupType,
+        inheritedDeprecated: groupDeprecated,
+        result,
+      })
     }
   }
 
@@ -264,21 +299,6 @@ export class TokenParser {
    */
   private isTokenGroup(value: unknown): value is TokenGroup {
     return typeof value === 'object' && value != null && !('$value' in value)
-  }
-
-  /**
-   * Check if a value is a reference (alias reference)
-   * References will have their type determined during alias resolution
-   */
-  private isReference(value: unknown): boolean {
-    if (typeof value !== 'string') {
-      return false
-    }
-    // Alias reference (e.g., "{token.name}")
-    if (value.startsWith('{') && value.endsWith('}')) {
-      return true
-    }
-    return false
   }
 
   /**

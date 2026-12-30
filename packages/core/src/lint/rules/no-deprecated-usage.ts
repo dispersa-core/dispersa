@@ -42,9 +42,8 @@ export const noDeprecatedUsage = createRule<
     // Build set of deprecated tokens
     const deprecatedTokens = new Map<string, string | true>()
     for (const token of Object.values(tokens)) {
-      if (token.$deprecated) {
-        const reason = typeof token.$deprecated === 'string' ? token.$deprecated : ''
-        deprecatedTokens.set(token.name, reason || true)
+      if (token.$deprecated === true || typeof token.$deprecated === 'string') {
+        deprecatedTokens.set(token.name, token.$deprecated || true)
       }
     }
 

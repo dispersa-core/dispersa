@@ -1,4 +1,12 @@
 /**
+ * @license MIT
+ * Copyright (c) 2025-present Dispersa
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+/**
  * @fileoverview Token alias resolver with circular reference detection
  * Resolves {tokenName} references in token values
  */
@@ -10,6 +18,8 @@ import { findSimilar } from '@shared/utils/string-similarity'
 import { getPureAliasReferenceName } from '@shared/utils/token-utils'
 import { ValidationHandler } from '@shared/utils/validation-handler'
 import type { InternalResolvedToken, InternalResolvedTokens, TokenValue } from '@shared/token-types'
+
+import type { PreAliasToken, PreAliasTokens } from './pre-alias-tokens'
 
 export type AliasResolutionOptions = {
   maxDepth?: number
@@ -46,7 +56,7 @@ export class AliasResolver {
    * @throws {CircularReferenceError} If circular reference detected
    * @throws {TokenReferenceError} If referenced token not found (when validate enabled)
    */
-  resolve(tokens: InternalResolvedTokens): InternalResolvedTokens {
+  resolve(tokens: PreAliasTokens): InternalResolvedTokens {
     const result: InternalResolvedTokens = {}
 
     for (const [name, token] of Object.entries(tokens)) {
@@ -62,8 +72,8 @@ export class AliasResolver {
    */
   private resolveToken(
     name: string,
-    token: InternalResolvedToken,
-    allTokens: InternalResolvedTokens,
+    token: PreAliasToken,
+    allTokens: PreAliasTokens,
     depth: number,
   ): InternalResolvedToken {
     this.assertMaxDepth(name, depth)
@@ -75,14 +85,18 @@ export class AliasResolver {
       const pureAliasReferenceName = getPureAliasReferenceName((token.$value ?? '') as TokenValue)
 
       if (pureAliasReferenceName !== undefined) {
-        return this.resolvePureAliasToken(
+        const { _inheritedType, ...alias } = token
+        const resolved = this.resolvePureAliasToken(
           name,
-          token,
+          alias,
           allTokens,
           depth,
           hadAlias,
           pureAliasReferenceName,
         )
+        return resolved.$type == null && _inheritedType != null
+          ? { ...resolved, $type: _inheritedType }
+          : resolved
       }
 
       return this.resolveInlineAliasToken(name, token, allTokens, depth, hadAlias)
@@ -112,7 +126,7 @@ export class AliasResolver {
   private resolvePureAliasToken(
     name: string,
     token: InternalResolvedToken,
-    allTokens: InternalResolvedTokens,
+    allTokens: PreAliasTokens,
     depth: number,
     hadAlias: boolean,
     referenceName: string,
@@ -146,7 +160,7 @@ export class AliasResolver {
   private resolveInlineAliasToken(
     name: string,
     token: InternalResolvedToken,
-    allTokens: InternalResolvedTokens,
+    allTokens: PreAliasTokens,
     depth: number,
     hadAlias: boolean,
   ): InternalResolvedToken {
@@ -173,11 +187,7 @@ export class AliasResolver {
   /**
    * Resolve aliases in a value
    */
-  private resolveValue(
-    value: TokenValue,
-    allTokens: InternalResolvedTokens,
-    depth: number,
-  ): TokenValue {
+  private resolveValue(value: TokenValue, allTokens: PreAliasTokens, depth: number): TokenValue {
     if (typeof value === 'string') {
       return this.resolveStringValue(value, allTokens, depth)
     }
@@ -200,18 +210,10 @@ export class AliasResolver {
   /**
    * Resolve aliases in a string value
    */
-  private resolveStringValue(
-    value: string,
-    allTokens: InternalResolvedTokens,
-    depth: number,
-  ): TokenValue {
-    // Check if the entire value is an alias reference
-    const fullReferenceMatch = /^\{([^}]+)\}$/.exec(value)
-    if (fullReferenceMatch != null) {
-      const referenceName = fullReferenceMatch[1]
-      if (referenceName != null) {
-        return this.resolveReference(referenceName, allTokens, depth)
-      }
+  private resolveStringValue(value: string, allTokens: PreAliasTokens, depth: number): TokenValue {
+    const referenceName = getPureAliasReferenceName(value)
+    if (referenceName !== undefined) {
+      return this.resolveReference(referenceName, allTokens, depth)
     }
 
     // Check for inline aliases (e.g., "2px solid {color.primary}")
@@ -244,7 +246,7 @@ export class AliasResolver {
    */
   private resolveReference(
     referenceName: string,
-    allTokens: InternalResolvedTokens,
+    allTokens: PreAliasTokens,
     depth: number,
   ): TokenValue {
     const cleanName = referenceName.trim()
@@ -267,7 +269,7 @@ export class AliasResolver {
 
   private resolveReferenceToken(
     referenceName: string,
-    allTokens: InternalResolvedTokens,
+    allTokens: PreAliasTokens,
     depth: number,
   ): InternalResolvedToken | undefined {
     const cleanName = referenceName.trim()

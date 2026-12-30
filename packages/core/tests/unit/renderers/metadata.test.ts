@@ -1,5 +1,14 @@
+/**
+ * @license MIT
+ * Copyright (c) 2025-present Dispersa
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
 import { describe, expect, it } from 'vitest'
 
+import type { CommentFormat } from '@outputs/metadata'
 import type { ResolvedToken } from '@shared/token-types'
 import {
   buildBlockComment,
@@ -11,6 +20,96 @@ import {
 } from '@outputs/metadata'
 
 describe('metadata utilities', () => {
+  it('emits valid comment and annotation syntax for every target with arbitrary metadata text', () => {
+    const cssComment = /^\/\* (?:(?!\*\/).)* \*\/$/
+    const commentSyntax = {
+      css: cssComment,
+      tailwind: cssComment,
+      js: /^\/\/ .*$/,
+      jsdoc: /^\/\*\*(?: (?:(?!\*\/).)* |(?:\n \* (?:(?!\*\/).)*)+\n )\*\/$/,
+      swift: /^\/\/\/ .*$/,
+      kotlin: /^\/\*\* (?:(?!\/\*|\*\/).)* \*\/$/,
+    } satisfies Record<CommentFormat, RegExp>
+    const swiftAttribute = /^@available\(\*, deprecated, message: "(?:[^"\\]|\\["\\])*"\)$/
+    const kotlinAnnotation = /^@Deprecated\(message = "(?:[^"\\$]|\\["\\$])*"\)$/
+    const singleLine = /^[^\p{Cc}\u2028\u2029]*$/u
+    const reasons = [
+      '',
+      ' \r\n\t ',
+      true,
+      false,
+      undefined,
+      'Use /* new */ token.',
+      'overlap /*/ and */*',
+      'quotes " and backslash \\ and Swift \\(value) and Kotlin $value ${value}',
+      'a\rb\nc\r\nd\u2028e\u2029f\u0000g\u000Ch\u007Fi',
+    ]
+
+    for (const reason of reasons) {
+      const deprecated = reason !== undefined && reason !== false
+      const description = typeof reason === 'string' ? reason : undefined
+      const token: ResolvedToken = {
+        $value: 4,
+        originalValue: 4,
+        name: 'legacy.size',
+        path: ['legacy', 'size'],
+        $deprecated: reason,
+        $description: description,
+      }
+      const label = JSON.stringify(reason)
+
+      const check = (
+        marker: string | undefined,
+        syntax: RegExp,
+        kind: string,
+        multiline = false,
+      ) => {
+        expect.soft(marker, `${kind}, reason ${label}`).toMatch(syntax)
+        if (!multiline) expect.soft(marker, `${kind}, reason ${label}`).toMatch(singleLine)
+      }
+
+      for (const format of Object.keys(commentSyntax) as CommentFormat[]) {
+        const deprecationComment = buildTokenDeprecationComment(token, format)
+        if (deprecated) {
+          check(
+            deprecationComment,
+            commentSyntax[format],
+            `${format} deprecation comment`,
+            format === 'jsdoc',
+          )
+        } else {
+          expect.soft(deprecationComment).toBeUndefined()
+        }
+
+        const descriptionComment = buildTokenDescriptionComment(token, format)
+        if (description) {
+          check(
+            descriptionComment,
+            commentSyntax[format],
+            `${format} description comment`,
+            format === 'jsdoc',
+          )
+        } else {
+          expect.soft(descriptionComment).toBeUndefined()
+        }
+      }
+
+      const kotlin = buildKotlinDeprecationAnnotation(token)
+      const swift = buildSwiftDeprecationAttribute(token)
+      if (deprecated) {
+        check(kotlin, kotlinAnnotation, 'Kotlin annotation')
+        if (typeof reason === 'string' && reason.trim() !== '') {
+          check(swift, swiftAttribute, 'Swift attribute')
+        } else {
+          expect.soft(swift).toBe('@available(*, deprecated)')
+        }
+      } else {
+        expect.soft(kotlin).toBeUndefined()
+        expect.soft(swift).toBeUndefined()
+      }
+    }
+  })
+
   describe('buildTokenDescriptionComment', () => {
     it('returns undefined when token has no description', () => {
       const token = { $value: 'red', name: 'color.primary' } as unknown as ResolvedToken
@@ -64,6 +163,15 @@ describe('metadata utilities', () => {
         name: 'color.primary',
       } as unknown as ResolvedToken
       expect(buildTokenDescriptionComment(token, 'js')).toBe('// Primary color')
+    })
+
+    it('sanitizes carriage returns and Unicode line separators in descriptions', () => {
+      const token = {
+        $value: 'red',
+        $description: 'Line 1\rLine 2\u2028Line 3\u2029Line 4',
+        name: 'color.primary',
+      } as unknown as ResolvedToken
+      expect(buildTokenDescriptionComment(token, 'js')).toBe('// Line 1 Line 2 Line 3 Line 4')
     })
 
     it('escapes CSS comment terminators', () => {
@@ -125,6 +233,29 @@ describe('metadata utilities', () => {
       } as unknown as ResolvedToken
       expect(buildTokenDeprecationComment(token, 'css')).toBeUndefined()
     })
+
+    it('sanitizes comment terminators and newlines in deprecation comments', () => {
+      const token = {
+        $value: 'red',
+        $deprecated: 'Use /* new */ token.\nSee guide.',
+        name: 'color.primary',
+      } as unknown as ResolvedToken
+      expect(buildTokenDeprecationComment(token, 'css')).toBe(
+        '/* DEPRECATED: Use /* new *\\/ token. See guide. */',
+      )
+      expect(buildTokenDeprecationComment(token, 'tailwind')).toBe(
+        '/* DEPRECATED: Use /* new *\\/ token. See guide. */',
+      )
+      expect(buildTokenDeprecationComment(token, 'js')).toBe(
+        '// DEPRECATED: Use /* new */ token. See guide.',
+      )
+      expect(buildTokenDeprecationComment(token, 'swift')).toBe(
+        '/// DEPRECATED: Use /* new */ token. See guide.',
+      )
+      expect(buildTokenDeprecationComment(token, 'kotlin')).toBe(
+        '/** DEPRECATED: Use / * new * / token. See guide. */',
+      )
+    })
   })
 
   describe('buildBlockComment', () => {
@@ -176,6 +307,17 @@ describe('metadata utilities', () => {
         '@available(*, deprecated, message: "Use color.primary instead")',
       )
     })
+
+    it('escapes quotes, backslashes, and newlines in Swift message literal', () => {
+      const token = {
+        $value: 'red',
+        $deprecated: 'Use "semantic" (\\(foo))\ninstead',
+        name: 'color.primary',
+      } as unknown as ResolvedToken
+      expect(buildSwiftDeprecationAttribute(token)).toBe(
+        String.raw`@available(*, deprecated, message: "Use \"semantic\" (\\(foo)) instead")`,
+      )
+    })
   })
 
   describe('buildKotlinDeprecationAnnotation', () => {
@@ -184,13 +326,13 @@ describe('metadata utilities', () => {
       expect(buildKotlinDeprecationAnnotation(token)).toBeUndefined()
     })
 
-    it('returns @Deprecated for boolean deprecation', () => {
+    it('supplies the required message for boolean deprecation', () => {
       const token = {
         $value: 'red',
         $deprecated: true,
         name: 'color.primary',
       } as unknown as ResolvedToken
-      expect(buildKotlinDeprecationAnnotation(token)).toBe('@Deprecated')
+      expect(buildKotlinDeprecationAnnotation(token)).toBe('@Deprecated(message = "")')
     })
 
     it('returns @Deprecated with message for string deprecation', () => {
@@ -201,6 +343,17 @@ describe('metadata utilities', () => {
       } as unknown as ResolvedToken
       expect(buildKotlinDeprecationAnnotation(token)).toBe(
         '@Deprecated(message = "Use color.primary instead")',
+      )
+    })
+
+    it('escapes quotes, backslashes, dollar signs, and newlines in Kotlin message literal', () => {
+      const token = {
+        $value: 'red',
+        $deprecated: 'Use "semantic" \\ $value\ninstead',
+        name: 'color.primary',
+      } as unknown as ResolvedToken
+      expect(buildKotlinDeprecationAnnotation(token)).toBe(
+        String.raw`@Deprecated(message = "Use \"semantic\" \\ \$value instead")`,
       )
     })
   })

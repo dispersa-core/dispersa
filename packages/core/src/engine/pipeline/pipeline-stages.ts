@@ -1,4 +1,12 @@
 /**
+ * @license MIT
+ * Copyright (c) 2025-present Dispersa
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+/**
  * @fileoverview Pipeline stage types and interfaces
  *
  * Defines explicit types for each stage of the token resolution pipeline.
@@ -6,6 +14,7 @@
  */
 
 import type { LintResult } from '@lint/types'
+import type { PreAliasTokens } from '@resolution/pre-alias-tokens'
 import type { ReferenceResolver } from '@resolution/reference-resolver'
 import type { ResolutionEngine } from '@resolution/resolution-engine'
 import type { ModifierInputs, ResolverDocument } from '@resolution/types'
@@ -47,7 +56,6 @@ export type PreprocessedStage = Omit<RawTokensStage, 'rawTokens'> & {
  */
 export type ExtensionsResolvedStage = Omit<PreprocessedStage, 'preprocessedTokens'> & {
   extensionResolvedTokens: InternalTokenDocument
-  rootExtended: boolean
 }
 
 /**
@@ -62,11 +70,8 @@ export type ReferenceResolvedStage = Omit<ExtensionsResolvedStage, 'extensionRes
 /**
  * Stage 7: Flattened tokens (after parsing and flattening)
  */
-export type FlattenedStage = Omit<
-  ReferenceResolvedStage,
-  'referenceResolvedTokens' | 'rootExtended'
-> & {
-  flatTokens: InternalResolvedTokens
+export type FlattenedStage = Omit<ReferenceResolvedStage, 'referenceResolvedTokens'> & {
+  flatTokens: PreAliasTokens
 }
 
 /**
