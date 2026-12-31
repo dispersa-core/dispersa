@@ -103,8 +103,16 @@ function buildStableDashKey(params: {
 }
 
 /** Generate the optional getTokens helper function source */
-function buildHelperFunction(dimensions: string[]): string {
+function buildHelperFunction(dimensions: string[], varName: string, minify: boolean): string {
   const dimensionOrder = dimensions.map((d) => JSON.stringify(d)).join(', ')
+  if (minify) {
+    return (
+      `export function getTokens(modifiers={}){` +
+      `const key=[${dimensionOrder}].map(dim=>modifiers[dim]??${varName}._meta.defaults[dim]).join('-');` +
+      `const camelKey=key.split('-').filter(Boolean).map((w,i)=>i===0?w:w.charAt(0).toUpperCase()+w.slice(1)).join('');` +
+      `return ${varName}.tokens[camelKey]}\n`
+    )
+  }
   return [
     `/**`,
     ` * Get tokens for a specific modifier combination`,
@@ -113,14 +121,14 @@ function buildHelperFunction(dimensions: string[]): string {
     ` */`,
     `export function getTokens(modifiers = {}) {`,
     `  const key = [${dimensionOrder}]`,
-    `    .map(dim => modifiers[dim] ?? tokenBundle._meta.defaults[dim])`,
+    `    .map(dim => modifiers[dim] ?? ${varName}._meta.defaults[dim])`,
     `    .join('-')`,
     `  const camelKey = key`,
     `    .split('-')`,
     `    .filter(Boolean)`,
     `    .map((w, i) => (i === 0 ? w : w.charAt(0).toUpperCase() + w.slice(1)))`,
     `    .join('')`,
-    `  return tokenBundle.tokens[camelKey]`,
+    `  return ${varName}.tokens[camelKey]`,
     `}`,
     ``,
     ``,
@@ -131,18 +139,24 @@ function buildHelperFunction(dimensions: string[]): string {
 function assembleJsBundle(
   metadata: BundleMetadata,
   jsBlocks: string[],
-  generateHelper: boolean,
+  options: { varName: string; generateHelper: boolean; minify: boolean },
 ): string {
-  let output = `const tokenBundle = {\n`
-  output += `  _meta: ${JSON.stringify(metadata, null, 2).replace(/\n/g, '\n  ')},\n`
-  output += `  tokens: {\n${jsBlocks.join(',\n')}\n  }\n`
-  output += `}\n\n`
-
-  if (generateHelper) {
-    output += buildHelperFunction(metadata.dimensions)
+  const { varName, generateHelper, minify } = options
+  let output: string
+  if (minify) {
+    output = `const ${varName} = {_meta:${JSON.stringify(metadata)},tokens:{${jsBlocks.join(',')}}}\n`
+  } else {
+    output = `const ${varName} = {\n`
+    output += `  _meta: ${JSON.stringify(metadata, null, 2).replace(/\n/g, '\n  ')},\n`
+    output += `  tokens: {\n${jsBlocks.join(',\n')}\n  }\n`
+    output += `}\n\n`
   }
 
-  output += `export default tokenBundle\n`
+  if (generateHelper) {
+    output += buildHelperFunction(metadata.dimensions, varName, minify)
+  }
+
+  output += `export default ${varName}\n`
   return output
 }
 
@@ -166,6 +180,7 @@ export async function bundleAsJsModule(
 
   const metadata = buildMetadata(resolver)
   const jsBlocks: string[] = []
+  const minify = options?.minify ?? false
 
   for (const { tokens, modifierInputs, isBase } of bundleData) {
     const cleanTokens = stripInternalMetadata(tokens)
@@ -187,6 +202,10 @@ export async function bundleAsJsModule(
 
     const formattedJs = await formatTokens(cleanTokens)
     const tokenObject = extractObjectFromJsModule(formattedJs)
+    if (minify) {
+      jsBlocks.push(`${JSON.stringify(camelKey)}:${tokenObject}`)
+      continue
+    }
     const indentedObject = tokenObject.replace(/\n/g, '\n  ')
 
     let comment: string
@@ -205,5 +224,9 @@ export async function bundleAsJsModule(
     jsBlocks.push(`  ${comment}\n  ${JSON.stringify(camelKey)}: ${indentedObject}`)
   }
 
-  return assembleJsBundle(metadata, jsBlocks, options?.generateHelper ?? false)
+  return assembleJsBundle(metadata, jsBlocks, {
+    varName: options?.moduleName ?? 'tokenBundle',
+    generateHelper: options?.generateHelper ?? false,
+    minify,
+  })
 }

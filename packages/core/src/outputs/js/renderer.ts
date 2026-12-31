@@ -17,6 +17,10 @@ import { buildTokenDeprecationComment, buildTokenDescriptionComment } from '../m
 import { outputTree } from '../output-tree'
 import type { JsModuleRendererOptions, RenderContext, RenderOutput, Renderer } from '../types'
 
+type Layout = { indent: boolean; comments: boolean; separator: string }
+
+const PRETTY_LAYOUT: Layout = { indent: true, comments: true, separator: ': ' }
+
 export class JsModuleRenderer implements Renderer<JsModuleRendererOptions> {
   async format(context: RenderContext, options?: JsModuleRendererOptions): Promise<RenderOutput> {
     const opts: Required<JsModuleRendererOptions> = {
@@ -35,7 +39,10 @@ export class JsModuleRenderer implements Renderer<JsModuleRendererOptions> {
         isBase: isBasePermutation(modifierInputs, context.meta.defaults),
       }))
 
-      return await bundleAsJsModule(bundleData, context.resolver, opts, async (tokens) => {
+      // `moduleName` is passed as configured (not defaulted): the bundle falls back to `tokenBundle`.
+      const configuredName = options?.moduleName === '' ? undefined : options?.moduleName
+      const bundleOptions = { ...opts, moduleName: configuredName }
+      return await bundleAsJsModule(bundleData, context.resolver, bundleOptions, async (tokens) => {
         return await this.formatTokens(tokens, opts)
       })
     }
@@ -65,14 +72,11 @@ export class JsModuleRenderer implements Renderer<JsModuleRendererOptions> {
     tokens: ResolvedTokens,
     options: Required<JsModuleRendererOptions>,
   ): Promise<string> {
-    const lines: string[] = []
-    lines.push(...this.formatAsObject(tokens, options))
-
-    const code = lines.join('\n')
-
     if (options.minify) {
-      return code
+      return this.formatAsMinifiedModule(tokens, options)
     }
+
+    const code = this.formatAsObject(tokens, options).join('\n')
 
     return await prettier.format(code, {
       parser: 'babel',
@@ -85,24 +89,46 @@ export class JsModuleRenderer implements Renderer<JsModuleRendererOptions> {
     })
   }
 
+  /**
+   * Minified module: no indentation, no comments (`//` comments cannot share a line with code),
+   * object on a single line, one statement per line.
+   */
+  private formatAsMinifiedModule(
+    tokens: ResolvedTokens,
+    options: Required<JsModuleRendererOptions>,
+  ): string {
+    const varName = options.moduleName !== '' ? options.moduleName : 'tokens'
+    const lines = this.buildObjectLines(tokens, options.structure, {
+      indent: false,
+      comments: false,
+      separator: ':',
+    })
+    return `const ${varName} = {${lines.join('')}}\nexport default ${varName}\n`
+  }
+
+  private buildObjectLines(
+    tokens: ResolvedTokens,
+    structure: 'flat' | 'nested',
+    layout: Layout,
+  ): string[] {
+    const lines: string[] = []
+    if (structure === 'flat') {
+      this.addFlatProperties(lines, tokens, 1, layout)
+    } else {
+      const tokenObj = this.tokensToPlainObject(tokens, 'nested')
+      this.addNestedProperties(lines, tokenObj, this.buildTokenMap(tokens), [], 1, layout)
+    }
+    return lines
+  }
+
   private formatAsObject(
     tokens: ResolvedTokens,
     options: Required<JsModuleRendererOptions>,
   ): string[] {
-    const lines: string[] = []
-    const tokenMap = this.buildTokenMap(tokens)
     const varName = options.moduleName !== '' ? options.moduleName : 'tokens'
-
-    if (options.structure === 'flat') {
-      lines.push(`const ${varName} = {`)
-      this.addFlatProperties(lines, tokens, 1)
-      lines.push('}')
-    } else {
-      lines.push(`const ${varName} = {`)
-      const tokenObj = this.tokensToPlainObject(tokens, 'nested')
-      this.addNestedProperties(lines, tokenObj, tokenMap, 1)
-      lines.push('}')
-    }
+    const lines: string[] = [`const ${varName} = {`]
+    lines.push(...this.buildObjectLines(tokens, options.structure, PRETTY_LAYOUT))
+    lines.push('}')
 
     lines.push('')
     lines.push(`export default ${varName}`)
@@ -112,24 +138,31 @@ export class JsModuleRenderer implements Renderer<JsModuleRendererOptions> {
 
   private buildTokenMap(tokens: ResolvedTokens): Map<string, ResolvedToken> {
     const map = new Map<string, ResolvedToken>()
-    for (const [name, token] of Object.entries(tokens)) {
-      map.set(name, token)
+    for (const token of Object.values(tokens)) {
+      map.set(token.path.join('.'), token)
     }
     return map
   }
 
-  private addFlatProperties(lines: string[], tokens: ResolvedTokens, indent: number): void {
-    const indentStr = '  '.repeat(indent)
+  private addFlatProperties(
+    lines: string[],
+    tokens: ResolvedTokens,
+    indent: number,
+    layout: Layout,
+  ): void {
+    const indentStr = layout.indent ? '  '.repeat(indent) : ''
     const sortedEntries = getSortedTokenEntries(tokens)
 
     for (let i = 0; i < sortedEntries.length; i++) {
       const [name, token] = sortedEntries[i]!
       const isLast = i === sortedEntries.length - 1
 
-      this.pushTokenComments(lines, token, indentStr)
+      if (layout.comments) {
+        this.pushTokenComments(lines, token, indentStr)
+      }
 
       lines.push(
-        `${indentStr}${this.quoteKey(name)}: ${JSON.stringify(token.$value)}${isLast ? '' : ','}`,
+        `${indentStr}${this.quoteKey(name)}${layout.separator}${JSON.stringify(token.$value)}${isLast ? '' : ','}`,
       )
     }
   }
@@ -165,9 +198,11 @@ export class JsModuleRenderer implements Renderer<JsModuleRendererOptions> {
     lines: string[],
     obj: Record<string, unknown>,
     tokenMap: Map<string, ResolvedToken>,
+    parentPath: string[],
     indent: number,
+    layout: Layout,
   ): void {
-    const indentStr = '  '.repeat(indent)
+    const indentStr = layout.indent ? '  '.repeat(indent) : ''
     const entries = Object.entries(obj).sort(([keyA], [keyB]) => keyA.localeCompare(keyB))
 
     for (let i = 0; i < entries.length; i++) {
@@ -177,22 +212,31 @@ export class JsModuleRenderer implements Renderer<JsModuleRendererOptions> {
       }
       const [key, value] = entry
       const isLast = i === entries.length - 1
-      const isNestedObject = typeof value === 'object' && value !== null && !Array.isArray(value)
+      const path = [...parentPath, key]
+      const token = tokenMap.get(path.join('.'))
+      const isObject = typeof value === 'object' && value !== null && !Array.isArray(value)
 
-      if (!isNestedObject) {
-        const token = tokenMap.get(key)
-        if (token) {
-          this.pushTokenComments(lines, token, indentStr)
-        }
+      // A composite token (object $value) keeps its object layout but carries its own comments.
+      if (token && layout.comments) {
+        this.pushTokenComments(lines, token, indentStr)
+      }
 
+      if (!isObject) {
         lines.push(
-          `${indentStr}${this.quoteKey(key)}: ${JSON.stringify(value)}${isLast ? '' : ','}`,
+          `${indentStr}${this.quoteKey(key)}${layout.separator}${JSON.stringify(value)}${isLast ? '' : ','}`,
         )
         continue
       }
 
-      lines.push(`${indentStr}${this.quoteKey(key)}: {`)
-      this.addNestedProperties(lines, value as Record<string, unknown>, tokenMap, indent + 1)
+      lines.push(`${indentStr}${this.quoteKey(key)}${layout.separator}{`)
+      this.addNestedProperties(
+        lines,
+        value as Record<string, unknown>,
+        tokenMap,
+        path,
+        indent + 1,
+        layout,
+      )
       lines.push(`${indentStr}}${isLast ? '' : ','}`)
     }
   }

@@ -34,6 +34,7 @@ export async function bundleAsJson(
   bundleData: BundleDataItem[],
   resolver: ResolverDocument,
   formatTokens?: (tokens: ResolvedTokens) => Promise<string>,
+  options?: { minify?: boolean },
 ): Promise<string> {
   if (!formatTokens) {
     throw new ConfigurationError('JSON formatter was not provided')
@@ -51,5 +52,5 @@ export async function bundleAsJson(
   }
 
   const bundle = { _meta: metadata, tokens }
-  return JSON.stringify(bundle, null, 2)
+  return options?.minify === true ? JSON.stringify(bundle) : JSON.stringify(bundle, null, 2)
 }

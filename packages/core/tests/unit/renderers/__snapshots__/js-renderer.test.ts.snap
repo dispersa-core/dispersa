@@ -44,6 +44,7 @@ exports[`JS Module Renderer > should generate default export format with nested 
       },
     },
     primitive: {
+      // Pure blue in HSL format
       blue: {
         colorSpace: 'hsl',
         components: [240, 100, 50],
@@ -104,10 +105,12 @@ exports[`JS Module Renderer > should generate default export format with nested 
           components: [0.067, 0.094, 0.153],
         },
       },
+      // Pure green in DTCG format
       green: {
         colorSpace: 'srgb',
         components: [0, 1, 0],
       },
+      // Pure red in DTCG format
       red: {
         colorSpace: 'srgb',
         components: [1, 0, 0],
@@ -176,7 +179,9 @@ exports[`JS Module Renderer > should generate default export format with nested 
   },
   font: {
     family: {
+      // Monospace font as string
       mono: 'Monaco, monospace',
+      // Sans-serif font stack
       sans: ['Inter', 'system-ui', 'sans-serif'],
       serif: ['Merriweather', 'Georgia', 'serif'],
     },
@@ -233,6 +238,7 @@ exports[`JS Module Renderer > should generate default export format with nested 
       bold: 700,
       light: 300,
       medium: 500,
+      // Named font weight
       normal: 'normal',
       semibold: 'semi-bold',
     },
@@ -249,6 +255,7 @@ exports[`JS Module Renderer > should generate default export format with nested 
           colorSpace: 'srgb',
           components: [0.4, 0.063, 0.949],
         },
+        // Deep alias chain
         primary: {
           colorSpace: 'srgb',
           components: [0, 0.482, 1],
@@ -269,6 +276,7 @@ exports[`JS Module Renderer > should generate default export format with nested 
           colorSpace: 'srgb',
           components: [0.612, 0.639, 0.686],
         },
+        // Primary text color - aliases to base
         primary: {
           colorSpace: 'srgb',
           components: [0.067, 0.094, 0.153],
@@ -344,6 +352,7 @@ exports[`JS Module Renderer > should generate default export format with nested 
           value: -1,
         },
       },
+      // Small elevation shadow
       sm: {
         blur: {
           unit: 'px',
@@ -367,6 +376,7 @@ exports[`JS Module Renderer > should generate default export format with nested 
           value: 0,
         },
       },
+      // Extra large shadow with multiple layers
       xl: [
         {
           color: { colorSpace: 'srgb', components: [0, 0, 0], alpha: 0.1 },
@@ -771,6 +781,7 @@ exports[`JS Module Renderer > should generate nested structure when specified 1`
       },
     },
     primitive: {
+      // Pure blue in HSL format
       blue: {
         colorSpace: 'hsl',
         components: [240, 100, 50],
@@ -831,10 +842,12 @@ exports[`JS Module Renderer > should generate nested structure when specified 1`
           components: [0.067, 0.094, 0.153],
         },
       },
+      // Pure green in DTCG format
       green: {
         colorSpace: 'srgb',
         components: [0, 1, 0],
       },
+      // Pure red in DTCG format
       red: {
         colorSpace: 'srgb',
         components: [1, 0, 0],
@@ -903,7 +916,9 @@ exports[`JS Module Renderer > should generate nested structure when specified 1`
   },
   font: {
     family: {
+      // Monospace font as string
       mono: 'Monaco, monospace',
+      // Sans-serif font stack
       sans: ['Inter', 'system-ui', 'sans-serif'],
       serif: ['Merriweather', 'Georgia', 'serif'],
     },
@@ -960,6 +975,7 @@ exports[`JS Module Renderer > should generate nested structure when specified 1`
       bold: 700,
       light: 300,
       medium: 500,
+      // Named font weight
       normal: 'normal',
       semibold: 'semi-bold',
     },
@@ -976,6 +992,7 @@ exports[`JS Module Renderer > should generate nested structure when specified 1`
           colorSpace: 'srgb',
           components: [0.4, 0.063, 0.949],
         },
+        // Deep alias chain
         primary: {
           colorSpace: 'srgb',
           components: [0, 0.482, 1],
@@ -996,6 +1013,7 @@ exports[`JS Module Renderer > should generate nested structure when specified 1`
           colorSpace: 'srgb',
           components: [0.612, 0.639, 0.686],
         },
+        // Primary text color - aliases to base
         primary: {
           colorSpace: 'srgb',
           components: [0.067, 0.094, 0.153],
@@ -1071,6 +1089,7 @@ exports[`JS Module Renderer > should generate nested structure when specified 1`
           value: -1,
         },
       },
+      // Small elevation shadow
       sm: {
         blur: {
           unit: 'px',
@@ -1094,6 +1113,7 @@ exports[`JS Module Renderer > should generate nested structure when specified 1`
           value: 0,
         },
       },
+      // Extra large shadow with multiple layers
       xl: [
         {
           color: { colorSpace: 'srgb', components: [0, 0, 0], alpha: 0.1 },
