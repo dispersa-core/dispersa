@@ -33,9 +33,14 @@ export class JsonRenderer implements Renderer<JsonRendererOptions> {
         isBase: isBasePermutation(modifierInputs, context.meta.defaults),
       }))
 
-      return await bundleAsJson(bundleData, context.resolver, async (tokens) => {
-        return await this.formatTokens(tokens, opts)
-      })
+      return await bundleAsJson(
+        bundleData,
+        context.resolver,
+        async (tokens) => {
+          return await this.formatTokens(tokens, opts)
+        },
+        { minify: opts.minify },
+      )
     }
 
     assertFileRequired(context.buildPath, context.output.file, context.output.name, 'JSON')
